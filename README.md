@@ -1,11 +1,12 @@
 # academic-slides
 
-A Claude Code plugin for research-talk and lecture slides that a seminar audience can read. It has three skills:
+A Claude Code plugin for research-talk and lecture slides that a seminar audience can read. It has four skills:
 
 | Skill | What it gives the agent |
 |---|---|
 | `academic-slide-design` | Principles: what a result slide must show, readable mathematics with colored braces, layout and typography rules (each with its reason), table highlighting, simulation and evidence slides, speaker notes, and a pre-delivery checklist. |
 | `slide-deck-scaffold` | Four Quarto revealjs templates on one shared theme — research talk, short talk, results report (Traditional Chinese), lecture (Traditional Chinese) — with palette variables, theorem/takeaway/notation/outline/setting-pair components, booktabs table rules, and sparse-slide scaling and centring; a scaffold script that merges personal and project settings; and a beamer mirror of the research talk. |
+| `academic-poster` | A one-page conference poster (A0, A1, A2; portrait or landscape) from a Quarto HTML template, printed to PDF only when it fits — otherwise the build reports how many mm it is too tall and writes nothing — plus type sizes measured per region, short last lines to cut, trial sets of type sizes, and a PDF gate (one page, paper size, embedded fonts, a build record that ties the PDF to its sources). |
 | `slide-qa` | Node + Playwright checks: content cut or hidden by the footer (on screen and in the PDF print view), equations or tables past the right edge, titles on two lines, sparse slides, words and bullets per slide, MathJax errors (including undefined macros), Quarto–beamer title correspondence, and PDF export. |
 
 ## Install
@@ -40,6 +41,7 @@ node $SKILLS/slide-qa/scripts/check-density.mjs
 node $SKILLS/slide-qa/scripts/check-fill.mjs
 node $SKILLS/slide-qa/scripts/export-pdf.mjs
 node $SKILLS/slide-qa/scripts/handout.mjs                    # A4 handout: 2 × 2; --portrait for 3 rows × 2 columns
+node $SKILLS/academic-poster/scripts/new-poster.mjs --out jscs2026-poster --name jscs2026-poster --paper A0   # then: cd jscs2026-poster && sh build.sh
 ```
 
 `--name` names the deck's main file (`<name>.qmd`): name it after the deck's content. The slide-qa scripts run in the deck folder and find the deck's file there, so they need no file name.
@@ -77,7 +79,9 @@ plugins/academic-slides/
     ├── slide-deck-scaffold/     SKILL.md, scripts/scaffold.mjs,
     │                            templates/quarto/{_theme,research-talk,short-talk,results-report,lecture}/,
     │                            templates/beamer/
-    └── slide-qa/                SKILL.md, scripts/, references/fix-table.md
+    ├── slide-qa/                SKILL.md, scripts/, references/fix-table.md
+    └── academic-poster/         SKILL.md, scripts/ (new-poster, print-poster, check-pdf, measure-type,
+                                 check-lines, try-sizes), templates/poster/
 templates -> plugins/academic-slides/skills/slide-deck-scaffold/templates
 tests/                           scaffold tests and template render tests (not shipped)
 package.json                     development dependency (Playwright) for the tests

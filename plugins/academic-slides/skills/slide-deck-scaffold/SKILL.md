@@ -16,6 +16,8 @@ description: Start a new deck from one of four Quarto revealjs templates on one 
 
 `templates/quarto/_theme/deck.scss` is the only stylesheet. Each template folder holds just `_quarto.yml` and `talk.qmd` (written into a new deck as `<name>.qmd`, see [Name the deck](#name-the-deck)); the scaffold copies the current theme into every new deck, so a fix to the theme reaches every template. `templates/beamer/talk.tex` mirrors `research-talk`. The repository root has a `templates` link to this skill's `templates/` folder for browsing.
 
+For a poster rather than a deck, use the `academic-poster` skill.
+
 The demo content is neutral (textbook models, made-up placeholders such as `x.xx`). Replace it, and keep a pattern's structure only where the talk needs it. For the reasoning behind the patterns, see the `academic-slide-design` skill.
 
 ## Step 0: task list

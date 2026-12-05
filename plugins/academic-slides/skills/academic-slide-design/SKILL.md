@@ -33,6 +33,7 @@ This skill holds the principles. The `slide-deck-scaffold` skill has templates t
 | [references/evidence-slides.md](references/evidence-slides.md) | simulation, empirical, and research-overview slides |
 | [references/speaker-notes.md](references/speaker-notes.md) | writing the spoken script and timing |
 | [references/checklist.md](references/checklist.md) | before calling a deck done |
+| [references/posters.md](references/posters.md) | a conference poster: type sizes, what to cut when it does not fit, the order of enlarging (the `academic-poster` skill has the template and tools) |
 
 ## Step 0: task list
 
