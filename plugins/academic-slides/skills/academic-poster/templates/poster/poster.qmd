@@ -70,7 +70,7 @@ lang: en
 
 :::: {}
 [Language and reading aids]{.k}　Mark Japanese and Traditional Chinese text so each takes its own glyphs:
-[<ruby>空気<rt>くうき</rt></ruby>を読む]{lang="ja"}／[讀空氣]{lang="zh-Hant"}.
+[<ruby>漢字<rt>かんじ</rt></ruby>]{lang="ja"}／[漢字]{lang="zh-Hant"}.
 ::::
 :::::
 ::::::
