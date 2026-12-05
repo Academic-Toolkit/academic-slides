@@ -145,6 +145,21 @@ QMD
   check "a {.cover} slide is centred, eyebrow above the title" node "$PROBE" --html "$MAIN.html" --cover-centred
 fi
 
+# The poster template (issue #68): scaffold, build with Quarto and print, then check the PDF against the sources.
+POSTER="$SKILLS/academic-poster/scripts"
+for SPEC in "A0 portrait" "A1 landscape"; do
+  set -- $SPEC
+  echo "== poster $1 $2"
+  P="$WORK/poster-$1-$2"
+  node "$POSTER/new-poster.mjs" --out "$P" --name "poster-$1" --paper "$1" --orientation "$2" >"$WORK/poster.log" 2>&1 || { fail "new-poster: $(tail -1 "$WORK/poster.log")"; continue; }
+  ln -s "$ROOT/node_modules" "$P/node_modules"
+  if (cd "$P" && sh build.sh >"$P.build.log" 2>&1); then echo "  ✓ build.sh wrote poster-$1.pdf"; else fail "build.sh"; tail -15 "$P.build.log"; continue; fi
+  check_in() { local label=$1; shift; local out; out=$(cd "$P" && "$@" 2>&1) && echo "  ✓ $label" || { fail "$label"; echo "$out" | sed 's/^/      /' | head -20; }; }
+  check_in "check-pdf --fresh" node tools/check-pdf.mjs --pdf "poster-$1.pdf" --fresh
+  check_in "measure-type runs" node tools/measure-type.mjs --html "poster-$1.html" --paper "$1" --orientation "$2"
+done
+set --
+
 echo "== probe argument checks"
 node "$PROBE" --html "$DECK/$MAIN.html" --source-gap abc >/dev/null 2>&1; [ $? -eq 2 ] && echo "  ✓ malformed --source-gap exits 2" || fail "malformed --source-gap did not exit 2"
 node "$PROBE" --html "$DECK/$MAIN.html" --class-colors 'deck-x=red' >/dev/null 2>&1; [ $? -eq 2 ] && echo "  ✓ malformed --class-colors exits 2" || fail "malformed --class-colors did not exit 2"

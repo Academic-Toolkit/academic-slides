@@ -1,0 +1,117 @@
+---
+pagetitle: "Poster title"
+lang: en
+---
+
+<!-- One page, top to bottom: title area → sections → footer. Replace the placeholders; keep a block only where the
+     poster needs it. Build with `sh build.sh`: it refuses to write the PDF when the content does not fit. -->
+
+:::::::: {.poster}
+
+:::: {.head}
+[Society · Annual Meeting 2026 · Poster P-00]{.venue}
+
+[A one-line title that states the finding]{.title}
+
+[A subtitle that says what was done]{.subtitle}
+
+[First Author^1^, Second Author^1,2^]{.authors}
+
+[^1^Institute, University　^2^Another Institute]{.affil}
+::::
+
+:::::: {.sec}
+[1. Question]{.bar}
+
+::::: {.body .lead}
+- [Premise]{.k}　One sentence on what the field assumes, with its source (Author, 2020, p. 12).
+- [Problem]{.k}　One sentence on where that assumption fails or what it cannot explain.
+- [Aim]{.k}　One sentence on what this poster shows, in the words of the result.
+:::::
+::::::
+
+:::::: {.sec}
+[2. Method: three criteria in a fixed order]{.bar}
+
+::::: {.body}
+| Criterion | Definition | How it is measured |
+|:-------|:----------------------|:-----------------------------|
+| First | What the first criterion asks, in one sentence. | The observable check that decides it. |
+| Second | What the second criterion asks. | The data source and the rule applied to it. |
+| Third | What the third criterion asks. | The comparison and its threshold. |
+
+```{=html}
+<svg class="diagram" viewBox="0 0 800 96" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Three checks applied in order; each no leads to a category.">
+  <defs><marker id="ah" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" class="d-arrowhead"/></marker></defs>
+  <rect class="d-step" x="0" y="4" width="170" height="30" rx="1.6"/><text class="d-step-t" x="85" y="24" text-anchor="middle">① First check</text>
+  <line class="d-arrow" x1="172" y1="19" x2="207" y2="19" marker-end="url(#ah)"/><text class="d-text" x="190" y="13" text-anchor="middle">yes</text>
+  <rect class="d-step" x="210" y="4" width="170" height="30" rx="1.6"/><text class="d-step-t" x="295" y="24" text-anchor="middle">② Second check</text>
+  <line class="d-arrow" x1="382" y1="19" x2="417" y2="19" marker-end="url(#ah)"/><text class="d-text" x="400" y="13" text-anchor="middle">yes</text>
+  <rect class="d-step" x="420" y="4" width="170" height="30" rx="1.6"/><text class="d-step-t" x="505" y="24" text-anchor="middle">③ Third check</text>
+  <line class="d-arrow" x1="592" y1="19" x2="627" y2="19" marker-end="url(#ah)"/><text class="d-text" x="610" y="13" text-anchor="middle">yes</text>
+  <rect class="d-cell" x="630" y="4" width="170" height="30"/><text class="d-cell-t" x="638" y="24">Category A</text>
+  <line class="d-arrow" x1="85" y1="34" x2="85" y2="57" marker-end="url(#ah)"/><text class="d-text" x="91" y="50">no</text>
+  <rect class="d-cell" x="0" y="60" width="170" height="30"/><text class="d-cell-t" x="8" y="80">Category D</text>
+  <line class="d-arrow" x1="295" y1="34" x2="295" y2="57" marker-end="url(#ah)"/><text class="d-text" x="301" y="50">no</text>
+  <rect class="d-cell" x="210" y="60" width="170" height="30"/><text class="d-cell-t" x="218" y="80">Category C</text>
+  <line class="d-arrow" x1="505" y1="34" x2="505" y2="57" marker-end="url(#ah)"/><text class="d-text" x="511" y="50">no</text>
+  <rect class="d-cell" x="420" y="60" width="170" height="30"/><text class="d-cell-t" x="428" y="80">Category B</text>
+</svg>
+```
+
+- The checks run in the order shown: a later check is only asked when the earlier one says yes.
+- [Each example in the figure sits in the same category in the table below.]{.note}
+:::::
+::::::
+
+::::::: {.row}
+:::::: {.sec}
+[3. Result]{.bar}
+
+::::: {.body}
+[Table 1. Examples by category]{.cap}
+
+| Category | Example | Count |
+|:----|:------------|----:|
+| A | example one | 12 |
+| B | example two | 7 |
+| C | example three | 4 |
+| D | example four | 2 |
+
+[Counts are placeholders; replace them with the final numbers from the analysis.]{.note}
+
+[The finding in one sentence, with its number.]{.key}
+:::::
+::::::
+
+:::::: {.sec}
+[4. Discussion]{.bar}
+
+::::: {.body}
+:::: {.col .withmail}
+- What the result means for the premise in section 1.
+- One limit of this study, stated plainly.
+- The next step.
+
+::: {.mail}
+[Contact]{.mail-label}
+[name@example.org]{.mail-addr}
+:::
+::::
+:::::
+::::::
+:::::::
+
+:::: {.foot}
+::: {.refs}
+Author, A. (2020). *Title of the book*. Publisher.
+
+Author, B., & Author, C. (2021). Title of the article. *Journal Name*, *12*(3), 45–67.
+:::
+
+::: {.aiuse}
+Use of generative AI: say here what it was used for, or that it was not used.
+:::
+::::
+
+::::::::

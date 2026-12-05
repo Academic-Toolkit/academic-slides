@@ -1,0 +1,11 @@
+# A one-page poster: Quarto renders the HTML, tools/print-poster.mjs prints it. Run: sh build.sh
+project:
+  render:
+    - "__NAME__.qmd"
+
+format:
+  html:
+    theme: none
+    minimal: true
+    css: poster.css
+    embed-resources: true

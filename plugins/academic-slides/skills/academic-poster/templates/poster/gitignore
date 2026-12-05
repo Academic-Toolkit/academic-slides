@@ -1,0 +1,5 @@
+.quarto/
+*_files/
+__NAME__.html
+qa/
+node_modules/

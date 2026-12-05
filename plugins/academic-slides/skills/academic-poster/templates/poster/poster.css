@@ -1,0 +1,134 @@
+/* Poster stylesheet (academic-poster template). Everything is in physical units — pt for type, mm for space — so
+   what the browser measures is what the printer prints. print-poster.mjs injects the paper size as the @page size
+   and as --paper-w / --paper-h; the values below are only what a browser shows when you open the HTML directly.
+   Type sizes are the --fs-* variables: try-sizes.mjs overrides them to test a combination before you edit here.
+   --scale is 1 on A0 and 0.707 on A1, so the same template keeps its proportions on the smaller sheet. */
+@page { size: __PAPER_W__mm __PAPER_H__mm; margin: 0; }
+
+:root {
+  --paper-w: __PAPER_W__mm;
+  --paper-h: __PAPER_H__mm;
+  --scale: __SCALE__;
+
+  /* palette: blue, black and white */
+  --head-top: #0154a3;
+  --head-bottom: #063870;
+  --bar: #094594;
+  --edge: #1264bd;
+  --accent: #0b4a9c;
+  --grid: #5f90c6;
+  --head-fill: #e5f0fa;
+  --ink: #111111;
+
+  /* fonts: a serif body and a sans heading, with Japanese and Traditional Chinese faces after the Latin ones */
+  --serif: "Times New Roman", "Hiragino Mincho ProN", "Songti TC", "Noto Serif CJK TC", serif;
+  --sans: "Helvetica Neue", "Hiragino Sans", "PingFang TC", "Noto Sans CJK TC", sans-serif;
+
+  /* type sizes on A0 (pt); see academic-slide-design/references/posters.md for the ranges */
+  --fs-venue: 21pt;
+  --fs-title: 96pt;
+  --fs-subtitle: 50pt;
+  --fs-authors: 41pt;
+  --fs-affil: 28pt;
+  --fs-bar: 33pt;
+  --fs-lead: 30pt;
+  --fs-body: 26.5pt;
+  --fs-table: 25.5pt;
+  --fs-caption: 23pt;
+  --fs-note: 22pt;
+  --fs-mail: 30pt;
+  --fs-refs: 14pt;
+  --fs-aiuse: 16pt;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #ffffff; }
+body { width: var(--paper-w); color: var(--ink); font-family: var(--serif); font-size: calc(var(--fs-body) * var(--scale));
+  line-height: 1.42; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+/* switch off Quarto's page container */
+#quarto-content, main, #quarto-document-content, .page-columns, .quarto-container { display: block; margin: 0; padding: 0; max-width: none; width: auto; }
+header#title-block-header { display: none; }
+
+/* the same Han character takes the right glyph for its language */
+[lang="zh-Hant"] { font-family: "Songti TC", "Noto Serif CJK TC", serif; }
+[lang="ja"] { font-family: "Hiragino Mincho ProN", "Noto Serif CJK JP", serif; }
+
+/* one page, top-to-bottom flow; the footer sits at the bottom (margin-top: auto), so the free space is the gap above it */
+.poster { width: var(--paper-w); height: var(--paper-h); overflow: hidden; display: flex; flex-direction: column;
+  gap: calc(3.8mm * var(--scale)); padding-bottom: calc(3mm * var(--scale)); }
+/* blocks keep their content height; when the content is too tall the poster overflows, and print-poster says so */
+.poster > * { flex-shrink: 0; }
+p { margin: 0 0 .3em; }
+ul { margin: 0; padding-left: 1.05em; }
+li { margin: 0 0 .16em; }
+li:last-child, p:last-child { margin-bottom: 0; }
+
+/* title area */
+.head { position: relative; text-align: center; color: #ffffff; padding: calc(13mm * var(--scale)) calc(16mm * var(--scale)) calc(7.5mm * var(--scale));
+  background: linear-gradient(var(--head-top), var(--head-bottom)); }
+.head p { margin: 0; }
+.head span { display: block; }
+.head .venue { position: absolute; top: calc(5mm * var(--scale)); right: calc(8mm * var(--scale)); font-size: calc(var(--fs-venue) * var(--scale)); }
+.head .title { font-weight: 600; font-size: calc(var(--fs-title) * var(--scale)); line-height: 1.18; letter-spacing: .02em; }
+.head .subtitle { font-family: var(--sans); font-weight: 600; font-size: calc(var(--fs-subtitle) * var(--scale)); line-height: 1.3; margin-top: 1.5mm; }
+.head .authors { font-size: calc(var(--fs-authors) * var(--scale)); line-height: 1.3; margin-top: calc(5mm * var(--scale)); }
+.head .affil { font-size: calc(var(--fs-affil) * var(--scale)); line-height: 1.3; margin-top: 1mm; }
+.head sup { font-size: .58em; }
+
+/* framed sections with a heading bar at the top left */
+.msg, .sec { margin: 0 calc(5mm * var(--scale)); border: .55mm solid var(--edge); border-radius: 1.6mm; background: #ffffff; }
+.sec > p:first-child { margin: 0; }
+.bar { display: inline-block; min-width: 47%; padding: 1.3mm calc(14mm * var(--scale)) 1.3mm calc(5mm * var(--scale)); background: var(--bar); color: #ffffff;
+  font-family: var(--sans); font-weight: 600; font-size: calc(var(--fs-bar) * var(--scale)); line-height: 1.3; border-radius: 1mm 0 0 0; }
+.body { padding: calc(3.2mm * var(--scale)) calc(6mm * var(--scale)) calc(4mm * var(--scale)); }
+.body.lead { font-size: calc(var(--fs-lead) * var(--scale)); }
+
+/* two boxes side by side; change the ratio in grid-template-columns */
+.row { margin: 0 calc(5mm * var(--scale)); display: grid; gap: calc(3.8mm * var(--scale)); grid-template-columns: 1.6fr 1fr; }
+.row > .sec { margin: 0; }
+.row .bar { min-width: 62%; }
+/* two columns inside one box */
+.body.c2 { display: grid; gap: calc(7mm * var(--scale)); align-items: start; grid-template-columns: 1fr 1fr; }
+
+/* bold blue label at the start of a bullet: [Premise]{.k} … */
+.k { font-family: var(--sans); font-weight: 600; color: var(--accent); }
+.key { display: block; font-family: var(--sans); font-weight: 600; color: var(--accent); margin-top: .3em; }
+
+/* tables: light blue header, blue rules, first column as a blue label. Column widths come from the dashes of the
+   pipe table's separator line (|:---|:-------|), so a changed ratio can remove a needless line break. */
+table { width: 100%; border-collapse: collapse; font-size: calc(var(--fs-table) * var(--scale)); line-height: 1.36; margin: 0 0 .35em; }
+th, td { border: .3mm solid var(--grid); padding: 1.5mm 2.6mm; vertical-align: top; text-align: left; }
+th { background: var(--head-fill); color: var(--accent); font-family: var(--sans); font-weight: 600; }
+td:first-child { color: var(--accent); font-family: var(--sans); font-weight: 600; }
+.cap { font-family: var(--sans); font-weight: 600; color: var(--accent); font-size: calc(var(--fs-caption) * var(--scale)); }
+.note { display: block; font-size: calc(var(--fs-note) * var(--scale)); line-height: 1.36; }
+
+/* an inline SVG diagram, coloured by class so the text stays selectable. Its font-size values are viewBox units:
+   measure-type.mjs reports the printed size. */
+.diagram { display: block; width: 100%; height: auto; margin: 0 0 2mm; }
+.d-step { fill: var(--head-fill); stroke: var(--edge); stroke-width: .55; }
+.d-step-t { fill: var(--accent); font-family: var(--sans); font-weight: 600; font-size: 9.4px; }
+.d-cell { fill: #f4f8fd; stroke: var(--grid); stroke-width: .3; }
+.d-cell-t { fill: var(--accent); font-family: var(--sans); font-weight: 600; font-size: 8.1px; }
+.d-text { fill: #1a1a1a; font-size: 8.4px; }
+.d-arrow { stroke: var(--bar); stroke-width: .9; }
+.d-arrowhead { fill: var(--bar); }
+
+/* ruby (reading aids over Han characters) */
+ruby { ruby-position: over; }
+rt { font-size: .5em; line-height: 1.05; font-weight: 400; }
+
+/* contact card, pushed to the bottom of the column it sits in */
+.col.withmail { display: flex; flex-direction: column; height: 100%; }
+.col.withmail .mail { margin: auto 0 1mm auto; }
+.mail { width: max-content; white-space: nowrap; border: .6mm solid var(--edge); border-radius: 1.6mm; overflow: hidden; background: #ffffff; }
+.mail p { margin: 0; }
+.mail-label { display: block; background: var(--bar); color: #ffffff; font-family: var(--sans); font-weight: 600; font-size: calc(var(--fs-note) * var(--scale)); padding: 1.4mm 6mm 1.2mm; letter-spacing: .08em; }
+.mail-addr { display: block; font-family: var(--serif); font-weight: 700; font-size: calc(var(--fs-mail) * var(--scale)); color: var(--accent); padding: 1mm 6mm 2.8mm; }
+
+/* footer: references in two columns, then the disclosure line. margin-top: auto keeps it at the bottom. */
+.foot { margin: auto calc(6mm * var(--scale)) 0; display: grid; gap: 2.4mm; font-size: calc(var(--fs-refs) * var(--scale)); line-height: 1.3; }
+.foot .refs { columns: 2; column-gap: calc(10mm * var(--scale)); }
+.foot .refs p { margin: 0; padding-left: 1.6em; text-indent: -1.6em; break-inside: avoid; }
+.foot .aiuse { font-size: calc(var(--fs-aiuse) * var(--scale)); line-height: 1.35; border-top: .3mm solid var(--grid); padding-top: 1.6mm; }
+.foot .aiuse p { margin: 0; }
