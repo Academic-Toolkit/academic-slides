@@ -118,8 +118,11 @@ td:first-child { color: var(--accent); font-family: var(--sans); font-weight: 60
 ruby { ruby-position: over; }
 rt { font-size: .5em; line-height: 1.05; font-weight: 400; }
 
-/* contact card, pushed to the bottom of the column it sits in */
-.col.withmail { display: flex; flex-direction: column; height: 100%; }
+/* contact card, pushed to the bottom of the section it sits in: the section and its body stretch to the row's
+   height, so the card sits at the bottom even when the neighbouring section is taller */
+.row > .sec { display: flex; flex-direction: column; }
+.row > .sec > .body { flex: 1; display: flex; flex-direction: column; }
+.col.withmail { display: flex; flex-direction: column; flex: 1; }
 .col.withmail .mail { margin: auto 0 1mm auto; }
 .mail { width: max-content; white-space: nowrap; border: .6mm solid var(--edge); border-radius: 1.6mm; overflow: hidden; background: #ffffff; }
 .mail p { margin: 0; }

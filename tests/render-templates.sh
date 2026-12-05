@@ -147,7 +147,13 @@ fi
 
 # The poster template (issue #68): scaffold, build with Quarto and print, then check the PDF against the sources.
 POSTER="$SKILLS/academic-poster/scripts"
-for SPEC in "A0 portrait" "A1 landscape"; do
+POSTER_SPECS="A0-portrait A1-landscape"
+if ! command -v pdfinfo >/dev/null 2>&1 || ! command -v pdffonts >/dev/null 2>&1; then
+  echo "== poster: skipped (poppler pdfinfo/pdffonts not installed; the slide templates above were still checked)"
+  POSTER_SPECS=""
+fi
+for SPEC in $POSTER_SPECS; do
+  SPEC=$(echo "$SPEC" | tr - " ")
   set -- $SPEC
   echo "== poster $1 $2"
   P="$WORK/poster-$1-$2"

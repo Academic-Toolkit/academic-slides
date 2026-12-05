@@ -5,7 +5,7 @@ description: Check a rendered Quarto revealjs deck (and optionally its beamer mi
 
 # Slide QA
 
-Scripted checks for a revealjs deck rendered by Quarto. They catch what a reviewer would otherwise find slide by slide. Run them after every round of edits; a screenshot review is still the last step, because scripts check geometry, not meaning. For a one-page poster (A0, A1), use the `academic-poster` skill: its print step refuses to write a PDF that does not fit, and it has its own type-size and PDF checks.
+Scripted checks for a revealjs deck rendered by Quarto. They catch what a reviewer would otherwise find slide by slide. Run them after every round of edits; a screenshot review is still the last step, because scripts check geometry, not meaning. For a one-page poster (A0, A1, A2), use the `academic-poster` skill: its print step refuses to write a PDF that does not fit, and it has its own type-size and PDF checks.
 
 ## Requirements
 

@@ -62,6 +62,17 @@ lang: en
 - The checks run in the order shown: a later check is only asked when the earlier one says yes.
 - [Each example in the figure sits in the same category in the table below.]{.note}
 :::::
+
+::::: {.body .c2}
+:::: {}
+[Two columns inside one box]{.k}　Use `.body .c2` when two short lists sit side by side.
+::::
+
+:::: {}
+[Language and reading aids]{.k}　Mark Japanese and Traditional Chinese text so each takes its own glyphs:
+[<ruby>空気<rt>くうき</rt></ruby>を読む]{lang="ja"}／[讀空氣]{lang="zh-Hant"}.
+::::
+:::::
 ::::::
 
 ::::::: {.row}

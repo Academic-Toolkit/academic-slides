@@ -31,41 +31,47 @@ cd jscs2026-poster
 sh build.sh        # quarto render, then tools/print-poster.mjs; exit 0 only when the PDF was written
 ```
 
-The folder gets `<name>.qmd`, `poster.css`, `_quarto.yml`, `build.sh`, `.gitignore`, and the scripts in `tools/`, so it builds on its own and the build record covers the tools that made the PDF. `--paper` is A0 (default), A1 or A2; type and spacing scale with the sheet (`--scale` in `poster.css`: 1 on A0, 0.706 on A1). The script writes only into a new or empty folder; `--dry-run` lists what it would write. Name the poster after what it is (`<venue><year>-<topic>`), as for decks (see `slide-deck-scaffold`, "Name the deck").
+The folder gets `<name>.qmd`, `poster.css`, `_quarto.yml`, `build.sh`, `.gitignore`, and the scripts in `tools/`, so it builds on its own and the build record covers the tools that made the PDF. `--paper` is A0 (default), A1 or A2; type and spacing scale with the sheet (`--scale` in `poster.css`: 1 on A0, 0.706 on A1, 0.499 on A2). The script writes only into a new or empty folder and never overwrites a file; `--dry-run` lists what it would write and writes nothing. Name the poster after what it is (`<venue><year>-<topic>`): letters of any script, digits, `_ - +` and inner dots.
+
+**Trusted sources only.** Quarto runs the code in a project and the browser runs the scripts of the page, with your permissions. Build posters you or your co-authors wrote; do not build a poster folder received from someone you do not trust.
 
 ## Build: refuse to print what does not fit
 
-`build.sh` runs `quarto render <name>.qmd`, then `node tools/print-poster.mjs --html <name>.html --out <name>.pdf --paper … --orientation …`. Options after `sh build.sh` go to the printer, for example `sh build.sh --expect-font "Hiragino Mincho" --png 300`.
+`build.sh` runs `quarto render <name>.qmd`, then `node tools/print-poster.mjs --html <name>.html --out <name>.pdf --paper … --orientation …`, and exits with the status of the step that failed. Options after `sh build.sh` go to the printer, for example `sh build.sh --expect-font HiraMinProN --png 300`; `sh build.sh --help` prints them and builds nothing (exit 2).
 
 `print-poster.mjs`:
 
-1. opens the HTML at the paper size in print media, after fonts and images have loaded; the paper size is injected as the `@page` size and as `--paper-w` / `--paper-h`, which size `.poster`;
-2. prints each block's top and height in mm;
-3. when the content runs past the bottom, a box is wider than its column, or `.poster` is not the paper size: prints `✗ content is N mm too tall for A0 portrait` (or the other reason), writes nothing, and exits 1; an existing PDF is left as it was and the message says it does not reflect the current sources;
-4. otherwise prints `free space above the footer: N mm`, writes the PDF to a temporary file beside the output, runs the PDF gate (below), writes `<name>.build.json` (the SHA-256 of every input file and of the PDF), and only then renames both into place: `✓ wrote <name>.pdf`.
+1. takes a lock beside the PDF (`.<name>.pdf.lock`), so two builds of the same poster never interleave; a second build exits 1;
+2. records the SHA-256 of the poster's sources (every file of the folder except outputs, logs, hidden files, `qa/`, `node_modules` and Quarto's `*_files`; links are recorded, not followed);
+3. opens the HTML at the paper size in print media and waits for fonts, images and print-only resources; the paper size is injected as the `@page` size and as `--paper-w` / `--paper-h`, which size `.poster`;
+4. prints each block's top and height in mm;
+5. when the content runs past the bottom, a box reaches outside the box that holds it (a figure spilling into the next column), `.poster` is not the paper or does not start at the page corner, or an image or other resource did not load: prints `✗ content is N mm too tall for A0 portrait` (or the other reason), writes nothing, and exits 1; an existing PDF is left as it was and the message says it does not reflect the current sources;
+6. otherwise prints `free space above the footer: N mm`, prints into a fresh staging folder beside the output, runs the PDF gate (below), makes the PNG if asked, checks the sources did not change during the build, and writes `<name>.build.json` (the source hashes, the hash of the HTML that was printed, the PDF's hash); then it moves the PNG, the record and, last, the PDF into place: `✓ wrote <name>.pdf`. A failure before that last move leaves the old PDF untouched.
 
-Exit status: 0 written, 1 does not fit or the PDF gate failed, 2 usage error, 3 a tool is missing or there is no `.poster`.
+Exit status: 0 written, 1 does not fit, a check failed or another build is running, 2 usage error, 3 a tool is missing or there is no `.poster`.
 
-**Commit or send the PDF only on exit status 0**: `if sh build.sh; then git add <name>.pdf <name>.build.json; fi`. Never test for the `✓ wrote` line: a step can print it and still fail, and a failed build leaves the previous PDF in place.
+**Commit or send the PDF only on exit status 0, after the freshness check**: `if sh build.sh && node tools/check-pdf.mjs --pdf <name>.pdf --fresh; then git add <name>.pdf <name>.build.json; fi`. Never test for the `✓ wrote` line: a step can print it and still fail, and a failed build leaves the previous PDF in place. Writing the log into the folder (`sh build.sh > build.log 2>&1`) is fine: `*.log` files are not sources.
 
 ## The fit loop
 
 When the build says it is too tall, do not shrink the body type or the margins. Do one of three things: write shorter, split, or change the layout.
 
-1. **Remove short last lines first.** `node tools/check-lines.mjs --html <name>.html` lists paragraphs whose last line holds at most four characters (`--max`), with the height each would save. In Chinese and Japanese the line width is fixed, so cutting those few characters removes a whole line (13–16 mm at body size on A0); trimming a paragraph whose last line is full changes nothing.
+1. **Remove short last lines first.** `node tools/check-lines.mjs --html <name>.html --paper A0 --orientation portrait` lists paragraphs (and list items, table cells) of two or more lines whose last line holds at most four characters (`--max`), with the height each would save. In Chinese and Japanese the line width is fixed, so cutting those few characters removes a whole line (13–16 mm at body size on A0); trimming a paragraph whose last line is full changes nothing.
 2. **Merge table rows that say the same thing**, and widen a table column whose cells wrap needlessly (the dashes of the pipe table's separator line set the column widths).
 3. **Shrink the references last**: they are read up close.
 
 ## Type sizes: measure, then try
 
+Every measuring command takes the same `--paper` and `--orientation` as `build.sh` (A0 portrait is the default); on an A1 or landscape poster give them, or the tools measure the wrong sheet.
+
 ```bash
-node tools/measure-type.mjs --html <name>.html          # size (pt) and characters per region
-node tools/try-sizes.mjs --html <name>.html --set "body=26.5,table=25" --set "body=26.5,table=25.5" --set "body=27,table=25.5"
+node tools/measure-type.mjs --html <name>.html --paper A0 --orientation portrait     # size (pt) and characters per region
+node tools/try-sizes.mjs --html <name>.html --paper A0 --orientation portrait --set "body=26.5,table=25" --set "body=26.5,table=25.5" --set "body=27,table=25.5"
 ```
 
-`measure-type.mjs` reports what is actually printed, per region (title, section heading, body, table, caption, note, figure, references, …). Text inside an SVG is converted from viewBox units to its printed size; the raw `font-size` of an SVG `<text>` is not its size on paper. Read the table for imbalance — for example the key table one step smaller than the body — before deciding what to enlarge.
+`measure-type.mjs` reports what is actually printed, per region (title, section heading, body, table, caption, note, figure, references, …; a block can name its own region with `data-region="…"`). Text inside an SVG is converted from viewBox units to its printed height (the vertical scale of the drawing); the raw `font-size` of an SVG `<text>` is not its size on paper. Text that does not print is not counted. Read the table for imbalance — for example the key table one step smaller than the body — before deciding what to enlarge.
 
-`try-sizes.mjs` overrides the `--fs-*` variables of `poster.css` (`--fs-body`, `--fs-table`, `--fs-lead`, `--fs-caption`, `--fs-note`, `--fs-refs`, …) on the rendered HTML, one `--set` at a time, and prints for each whether it fits and the free space. It writes no file. Half a point can add a line to several paragraphs at once (3–4 cm on A0), so the height does not grow in proportion; try a few sets and copy the one you choose into `poster.css`, then build. Exit status: 0 at least one set fits, 1 none fits, 2 usage error (including an unknown variable).
+`try-sizes.mjs` overrides the `--fs-*` variables of `poster.css` (the A0 sizes; the printed size is the value times `--scale`, so on A1 `body=26.5` prints at 18.7 pt) (`--fs-body`, `--fs-table`, `--fs-lead`, `--fs-caption`, `--fs-note`, `--fs-refs`, …) on the rendered HTML, one `--set` at a time, and prints for each whether it fits and the free space. It writes no file. Half a point can add a line to several paragraphs at once (3–4 cm on A0), so the height does not grow in proportion; try a few sets and copy the one you choose into `poster.css`, then build. Exit status: 0 at least one set fits, 1 none fits, 2 usage error (including an unknown variable).
 
 ## The PDF gate
 
@@ -77,10 +83,10 @@ node tools/check-pdf.mjs --pdf <name>.pdf --fresh --expect-font "Hiragino Mincho
 
 - exactly one page;
 - the page is the paper size within ±1 pt (A0 portrait: 2383.94 × 3370.39 pt), MediaBox at the origin, CropBox equal to MediaBox;
-- every font embedded; each `--expect-font` name present (use it to catch a CJK font silently replaced by a fallback);
-- with `--fresh`: the PDF's SHA-256 matches `<name>.build.json`, and every input file still has the hash recorded there. A PDF left over from an earlier build fails, and the message names the files that changed.
+- the fonts listed successfully (a failed `pdffonts` is a failure, never "no fonts") and every font embedded; each `--expect-font` present. The names are the PDF's PostScript names, which `pdffonts <name>.pdf` lists — for Hiragino Mincho ProN it is `HiraMinProN-W3`, so give `--expect-font HiraMinProN`. This shows the font is in the PDF; it does not show that every glyph used it;
+- with `--fresh`: the PDF's SHA-256 matches `<name>.build.json`, and every source file still has the hash recorded there (the rendered HTML is compared only when it is present, so a clean checkout without it still verifies). A PDF left over from an earlier build fails, and the message names the files that changed. System fonts are recorded by name, not by hash.
 
-`--png 300` on the printer also writes `<name>-300dpi.png` for print shops that do not take PDF.
+`--png 300` on the printer also writes `<name>-300dpi.png` (a whole number of dpi) for print shops that do not take PDF; it is made in the staging folder, so a failed export leaves the old PDF and PNG in place.
 
 ## Template components
 
