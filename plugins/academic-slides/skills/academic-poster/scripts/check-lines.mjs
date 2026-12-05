@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// List the paragraphs whose last line holds only a few characters (issue #68). In Chinese and Japanese the line
+// List the paragraphs of two or more lines whose last line holds only a few characters (issue #68). In Chinese and Japanese the line
 // width is fixed, so two or three extra characters cost a whole line (13–16 mm at body size on A0). Shortening
 // such a paragraph by those few characters removes the line; shortening a paragraph whose last line is full
 // changes nothing. This list says where a cut buys height.
@@ -29,12 +29,13 @@ try {
     if (!poster) return null;
     const mm = (px) => (px / 96) * 25.4;
     const SEL = 'p, li, td, th, figcaption, dd, blockquote, .note, .key';
-    const blocks = [...poster.querySelectorAll(SEL)].filter((b) => !b.querySelector(SEL) && !b.closest('svg'));
+    // Every block, counting only its own text: a list item's own words, not those of a list nested in it.
+    const blocks = [...poster.querySelectorAll(SEL)].filter((b) => !b.closest('svg'));
     const out = [];
     for (const b of blocks) {
       const lines = [];
       const walker = document.createTreeWalker(b, NodeFilter.SHOW_TEXT, {
-        acceptNode: (n) => (n.parentElement.closest('rt, svg') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+        acceptNode: (n) => (n.parentElement.closest('rt, svg') || n.parentElement.closest(SEL) !== b ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
       });
       const range = document.createRange();
       for (let n = walker.nextNode(); n; n = walker.nextNode()) {
@@ -47,16 +48,20 @@ try {
           const r = range.getClientRects()[0];
           if (isHigh) i++;
           if (!r || r.width === 0) continue;
+          // Same line = the boxes overlap vertically by more than half a line and continue to the right; text
+          // that moves back to the left at the same height is the next column.
           const last = lines.at(-1);
-          if (last && r.top < last.bottom - last.height / 2) { last.chars++; last.bottom = Math.max(last.bottom, r.bottom); }
-          else lines.push({ top: r.top, bottom: r.bottom, height: r.height, chars: 1 });
+          const same = last && r.top < last.bottom - last.height / 2 && r.bottom > last.top + last.height / 2 && r.left >= last.left - 1;
+          if (same) { last.chars++; last.bottom = Math.max(last.bottom, r.bottom); last.left = r.left; }
+          else lines.push({ top: r.top, bottom: r.bottom, height: r.height, left: r.left, chars: 1 });
         }
       }
       if (lines.length >= 2 && lines.at(-1).chars <= maxChars) {
         const sec = b.closest('.sec')?.querySelector('.bar')?.textContent.trim() || '';
         out.push({
           section: sec.slice(0, 30), start: b.textContent.trim().replace(/\s+/g, ' ').slice(0, 24),
-          lines: lines.length, lastLineChars: lines.at(-1).chars, lineMm: mm(lines.at(-1).bottom - lines.at(-2).bottom),
+          lines: lines.length, lastLineChars: lines.at(-1).chars,
+          lineMm: mm(lines.at(-1).top > lines.at(-2).top ? lines.at(-1).bottom - lines.at(-2).bottom : lines.at(-1).bottom - lines.at(-1).top),
         });
       }
     }

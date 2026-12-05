@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Measure the type sizes actually printed on the poster, by region (issue #68). Walks every text node inside
 // .poster in print media and reports, per region, each size in pt and how many characters are set in it.
-// Text inside an SVG is converted from viewBox units to its printed size with the element's screen transform:
-// a font-size of 8.4 in a viewBox 800 units wide drawn 700 mm wide prints at 8.4 × (700 mm / 800) — the raw
-// computed value is not the printed size.
+// Text inside an SVG is converted from viewBox units to its printed size with the vertical scale of the element's
+// screen transform: a font-size of 8.4 in a viewBox 800 units wide drawn 700 mm wide (uniform scale) prints at
+// 8.4 × (700 mm / 800) — the raw computed value is not the printed size. Text that does not print (hidden by an
+// ancestor, SVG <title>, <desc>, <defs>) is not counted.
 import { existsSync } from 'node:fs';
 import { options, paperSize, chromium, openPoster, UsageError } from './_poster.mjs';
 
@@ -42,22 +43,25 @@ try {
       }
       return best ? best.name : 'body';
     };
+    // SVG text: the printed size is the font-size times the vertical scale of the element's screen transform
+    // (the length of the transformed y axis), so a drawing stretched only sideways keeps its type size.
     const printedPx = (el) => {
       const px = parseFloat(getComputedStyle(el).fontSize);
       if (el instanceof SVGElement && el.getScreenCTM) {
         const m = el.getScreenCTM();
-        if (m) return px * Math.sqrt(Math.abs(m.a * m.d - m.b * m.c));
+        if (m) return px * Math.hypot(m.c, m.d);
       }
       return px;
     };
+    const printed = (el) => !el.closest('title, desc, defs, metadata, style, script')
+      && (el.checkVisibility ? el.checkVisibility({ checkVisibilityCSS: true }) : getComputedStyle(el).visibility !== 'hidden');
     const acc = new Map();
     const walker = document.createTreeWalker(poster, NodeFilter.SHOW_TEXT);
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       const chars = [...n.textContent.replace(/\s+/g, '')].length;
       if (!chars) continue;
       const el = n.parentElement;
-      const cs = getComputedStyle(el);
-      if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+      if (!printed(el)) continue;
       const pt = Math.round(printedPx(el) * 0.75 * 10) / 10;
       const region = regionOf(el);
       const key = `${region}\u0000${pt}`;
