@@ -16,8 +16,11 @@ const HELP = `Usage: node check-labels.mjs [--qmd <deck>.qmd] [--tex beamer/<dec
   --skip-classes   fenced-div classes whose content is not read (default notes,hidden)
 Output: one line per item, <file>:<line>: <label|heading>: <text>, ending with " -- repeats: <word>" when the
 first content word of the label or heading reappears among the first 8 words of the text after it; then
-"<N> item(s), <M> repeat(s)". Advisory: exit status 0 whatever it lists; 2 when a file is not found or an option
-is wrong.`;
+"<N> item(s), <M> repeat(s)".
+Exit status: 0 after reading the deck, whatever it lists (advisory: it never fails a deck); 2 file not found, the
+             deck's .qmd not found in the current folder when --qmd is not given, its Quarto settings cannot be read,
+             or an option error (an option without a value, an unknown option, an argument that belongs to no option,
+             an option given twice).`;
 
 const { get } = options(HELP, { qmd: 'file', tex: 'text', 'label-classes': 'list', 'skip-classes': 'list' });
 const QMD = findDeckFile(get('qmd'), '.qmd', 'qmd');
