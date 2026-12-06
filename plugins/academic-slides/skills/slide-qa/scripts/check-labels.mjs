@@ -91,15 +91,17 @@ const ATTR = String.raw`\{((?:"[^"]*"|'[^']*'|[^}"'])*)\}`;
 // attributes, HTML tags, emphasis marks.
 function plainMd(s) {
   return s
-    .replace(/`+[^`]*`+/g, ' ')
-    .replace(/\$\$.*?\$\$/g, ' ').replace(/(?<!\\)\$(?=\S)[^$]*?(?<=\S)\$/g, ' ')
+    .replace(/<!--.*?(?:-->|$)/g, ' ')
+    .replace(/(`+)[\s\S]*?(?<!`)\1(?!`)/g, ' ')
+    .replace(/\$\$.*?\$\$/g, ' ').replace(/(?<!\\)\$(?=\S)(?:\\.|[^$\\])*?(?<=\S)\$/g, ' ')
     .replace(/\\\(.*?\\\)|\\\[.*?\\\]/g, ' ')
-    .replace(/!?\[([^\]]*)\]\((?:[^()]|\([^()]*\))*\)/g, '$1')
+    .replace(/!?\[([^\]]*)\]\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/g, '$1')
     .replace(/!?\[([^\]]*)\]\[[^\]]*\]/g, '$1')
     .replace(new RegExp(String.raw`\[([^\]]*)\]` + ATTR, 'g'), '$1')
     .replace(new RegExp(ATTR, 'g'), ' ')
-    .replace(/<\/?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>]*)?\/?>/g, ' ')
-    .replace(/[*_~^[\]]/g, ' ');
+    .replace(/<\/?(?:a|b|i|u|s|em|strong|span|div|p|br|hr|img|sup|sub|small|code|kbd|mark|font|del|ins)\b[^<>]*>/gi, ' ')
+    .replace(/[*_~^]/g, '')                     // emphasis marks join, so *旋*轉 stays 旋轉
+    .replace(/\\?[[\]]/g, ' ');
 }
 
 // The classes of an attribute block: its `.`-prefixed tokens, never text inside a quoted attribute value.
@@ -153,26 +155,28 @@ const ANY_HEADING = /^ {0,3}#{1,6}(\s|$)/;
 // One label at the start of a list item's text: **X** with its delimiters touching X, or a [X]{...} span
 // with a class in --label-classes.
 function labelOf(text) {
-  const bold = text.match(/^\*\*(?![\s*])(.+?)(?<![\s\\])\*\*(?!\*)[:.：]?\s*(.*)$/);
+  const bold = text.match(/^\*{2,3}(?![\s*])(.+?)(?<![\s\\*])\*{2,3}(?!\*)[:.：]?\s*(.*)$/);
   if (bold && /[^*\s]/.test(bold[1])) return { label: bold[1], rest: bold[2] };
-  const span = text.match(new RegExp(String.raw`^\[([^\]]+)\]` + ATTR + String.raw`\s*(.*)$`));
+  const span = text.match(new RegExp(String.raw`^\[((?:\\.|[^\]\\])+)\]` + ATTR + String.raw`\s*(.*)$`));
   if (span && classesOf(span[2]).some((c) => LABEL_CLASSES.has(c))) return { label: span[1].trim(), rest: span[3] };
   return null;
 }
 
 function headingText(raw) {
-  return raw.replace(/\s*\{[^}]*\}\s*$/, '').replace(/(?:^|\s+)#+\s*$/, '').trim();
+  return raw.replace(new RegExp(String.raw`\s*` + ATTR + String.raw`\s*$`), '').replace(/(?:^|\s+)#+\s*$/, '').trim();
 }
 
 // A list item's text after its label: the rest of its first line and the lines indented under it, up to a
 // blank line, a nested item, a heading or a less indented line; then its first sentence.
-function itemRest(lines, k, indent, rest) {
+function itemRest(lines, k, indent, column, rest) {
   const parts = [rest];
+  let blank = false;
   for (let j = k + 1; j < lines.length; j++) {
     const t = lines[j].text;
-    if (!t.trim()) continue;                       // a blank line ends the item only if no indented text follows
+    if (!t.trim()) { blank = true; continue; }   // after a blank line the text must reach the content column
     if (QMD_ITEM.test(t) || ANY_HEADING.test(t) || divFence(t)) break;
-    if (t.match(/^\s*/)[0].length <= indent) break;
+    const lead = t.match(/^\s*/)[0].length;
+    if (lead <= indent || (blank && lead < column)) break;
     parts.push(t.trim());
   }
   return firstSentence(plainMd(parts.join(' ')));
@@ -184,8 +188,7 @@ function parseQmd(all) {
   lines.forEach(({ no, text }, k) => {
     const heading = text.match(QMD_HEADING);
     if (heading) {
-      const shown = headingText(heading[2]);
-      if (!shown) return;
+      const shown = headingText(heading[2]);   // may be empty: an untitled slide is listed too
       // The text after a heading: the next line that is not empty and not a div fence, unless another
       // heading comes first. A list item loses its marker and lead-in label; a prose line is used as it is.
       let after = '';
@@ -205,7 +208,7 @@ function parseQmd(all) {
     const found = labelOf(item[4]);
     if (found) {
       items.push({ no, kind: 'label', text: found.label.trim(), plain: plainMd(found.label),
-        after: itemRest(lines, k, item[1].length, found.rest) });
+        after: itemRest(lines, k, item[1].length, item[1].length + item[2].length + item[3].length, found.rest) });
     }
   });
   return items;
@@ -214,7 +217,7 @@ function parseQmd(all) {
 // ---------------------------------------------------------------------------------------------------------
 // Beamer.
 const VERBATIM = /\\begin\{((?:verbatim|Verbatim|lstlisting|minted|comment)\*?)\}/;
-const MATH_OPEN = /(?<!\\)\\\[|\$\$|\\begin\{(equation|align|alignat|gather|multline|eqnarray|displaymath|flalign)(\*?)\}/;
+const MATH_OPEN = /(?<!\\)\\\[|(?<!\\)\$\$|\\begin\{(equation|align|alignat|gather|multline|eqnarray|displaymath|flalign)(\*?)\}/;
 
 // The lines of a .tex that are read: comments removed, verbatim environments and display math (on one line
 // or over several) replaced by nothing.
@@ -223,7 +226,7 @@ function texLines(all) {
   let verb = null, math = null;
   all.forEach((raw, i) => {
     // inline verbatim first: its text may hold %, \\section or braces
-    let rest = raw.replace(/\\verb\*?([^A-Za-z\s])[^\n]*?\1/g, ' ').replace(/(?<!\\)%.*/, '');
+    let rest = raw.replace(/\\verb\*?([^A-Za-z\s])[^\n]*?\1/g, ' ').replace(/(^|[^\\])((?:\\\\)*)%.*/, '$1$2');
     let keep = '';
     while (rest) {
       if (verb) {
@@ -308,8 +311,9 @@ function plainTex(s) {
     .replace(/\\(?:cite[a-zA-Z]*|[a-zA-Z]*ref|eqref|label|url|includegraphics|input|include)\*?\s*(?:(?:<[^>]*>|\[[^\]]*\])\s*)*\{[^{}]*\}/g, ' ')
     .replace(/\\href\s*\{[^{}]*\}/g, ' ')
     .replace(/\\(?:begin|end)\{[^}]*\}(?:<[^>]*>|\[[^\]]*\]|\{[^}]*\})*/g, ' ')
+    .replace(/\\\\\*?(?:\[[^\]]*\])?/g, ' ')
     .replace(/\\\(.*?\\\)|(?<!\\)\\\[.*?\\\]/g, ' ')
-    .replace(/(?<!\\)\$[^$]*\$/g, ' ')
+    .replace(/(?<!\\)\$(?:\\.|[^$\\])*\$/g, ' ')
     .replace(/\\[A-Za-z@]+\*?(?:<[^>]*>|\[[^\]]*\])*/g, ' ')
     .replace(/\\./g, ' ')
     .replace(/[{}~]/g, ' ');
@@ -341,7 +345,8 @@ function parseTex(all) {
     const parts = [it.rest];
     for (let j = k + 1; j < lines.length; j++) {
       const { text: t, blank } = lines[j];
-      if (blank || /\\item\b|\\(?:begin|end)\{/.test(t) || TEX_BOUNDARY.test(t)) break;
+      if (/\\item\b|\\(?:begin|end)\{/.test(t) || TEX_BOUNDARY.test(t)) break;
+      if (blank) continue;                          // a paragraph break stays inside the item
       if (t.trim()) parts.push(t.trim());           // a comment-only or display-math-only line is passed over
     }
     items.push({ no, kind: 'label', text: it.label, plain: plainTex(it.label),
