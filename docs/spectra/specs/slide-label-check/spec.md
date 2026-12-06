@@ -122,6 +122,27 @@ The `slide-qa` skill offers an advisory check that lists bold lead-in labels and
 
 ##### Example: beamer optional arguments, overlays, nested titles and verbatim are handled
 
+#### Scenario: Line break with spacing
+
+- **WHEN** `--tex` names a file holding `\frametitle{Setting}`, the line `First line \\[2pt]`, and later `\item \textbf{Setting} Setting matters.`
+- **THEN** the output lists `label: Setting` ending with `-- repeats: setting`
+
+##### Example: a line break with spacing is not display math
+
+#### Scenario: Label followed by text without a space
+
+- **WHEN** a `.qmd` holds `- **旋轉**旋轉只決定到某個程度。` and `- **Rotation**—rotation is fixed.`
+- **THEN** the output lists `label: 旋轉` ending with `-- repeats: 旋轉` and `label: Rotation` ending with `-- repeats: rotation`
+
+##### Example: a label followed directly by its text is listed
+
+#### Scenario: Starred verbatim
+
+- **WHEN** `--tex` names a file holding a `verbatim*` environment followed by `\frametitle{Fit}` and the line `Fit matters.`
+- **THEN** the output lists `heading: Fit` ending with `-- repeats: fit`
+
+##### Example: a starred verbatim environment ends at its own end tag
+
 ---
 ### Requirement: check-labels never fails a deck
 
