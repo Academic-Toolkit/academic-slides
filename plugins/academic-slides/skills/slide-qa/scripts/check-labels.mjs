@@ -91,8 +91,8 @@ const ATTR = String.raw`\{((?:"[^"]*"|'[^']*'|[^}"'])*)\}`;
 // attributes, HTML tags, emphasis marks.
 function plainMd(s) {
   return s
-    .replace(/<!--.*?(?:-->|$)/g, ' ')
     .replace(/(`+)[\s\S]*?(?<!`)\1(?!`)/g, ' ')
+    .replace(/<!--.*?(?:-->|$)/g, ' ')
     .replace(/\$\$.*?\$\$/g, ' ').replace(/(?<!\\)\$(?=\S)(?:\\.|[^$\\])*?(?<=\S)\$/g, ' ')
     .replace(/\\\(.*?\\\)|\\\[.*?\\\]/g, ' ')
     .replace(/!?\[([^\]]*)\]\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/g, '$1')
@@ -100,7 +100,9 @@ function plainMd(s) {
     .replace(new RegExp(String.raw`\[([^\]]*)\]` + ATTR, 'g'), '$1')
     .replace(new RegExp(ATTR, 'g'), ' ')
     .replace(/<\/?(?:a|b|i|u|s|em|strong|span|div|p|br|hr|img|sup|sub|small|code|kbd|mark|font|del|ins)\b[^<>]*>/gi, ' ')
-    .replace(/[*_~^]/g, '')                     // emphasis marks join, so *旋*轉 stays 旋轉
+    .replace(/[*~^]/g, '')                      // emphasis marks join, so *旋*轉 stays 旋轉
+    .replace(/(?<![\p{L}\p{N}])_+|_+(?![\p{L}\p{N}])/gu, '')  // _emphasis_ at a word edge
+    .replace(/_/g, ' ')                         // p_value: an underscore inside a word separates words
     .replace(/\\?[[\]]/g, ' ');
 }
 
@@ -148,15 +150,16 @@ function qmdLines(all) {
   return out;
 }
 
+const width = (ws) => ws.replace(/\t/g, '    ').length;
 const QMD_ITEM = /^(\s*)([-*+]|\d{1,9}[.)])(\s+)(.*)$/;
-const QMD_HEADING = /^ {0,3}(#{1,3})\s+(.*?)\s*$/;
+const QMD_HEADING = /^ {0,3}(#{1,3})(?:\s+(.*?))?\s*$/;
 const ANY_HEADING = /^ {0,3}#{1,6}(\s|$)/;
 
 // One label at the start of a list item's text: **X** with its delimiters touching X, or a [X]{...} span
 // with a class in --label-classes.
 function labelOf(text) {
-  const bold = text.match(/^\*{2,3}(?![\s*])(.+?)(?<![\s\\*])\*{2,3}(?!\*)[:.：]?\s*(.*)$/);
-  if (bold && /[^*\s]/.test(bold[1])) return { label: bold[1], rest: bold[2] };
+  const bold = text.match(/^(\*{2,3})(?![\s*])(.+?)(?<![\s\\])\1(?!\*)[:.：]?\s*(.*)$/);
+  if (bold && /[^*\s]/.test(bold[2])) return { label: bold[2], rest: bold[3] };
   const span = text.match(new RegExp(String.raw`^\[((?:\\.|[^\]\\])+)\]` + ATTR + String.raw`\s*(.*)$`));
   if (span && classesOf(span[2]).some((c) => LABEL_CLASSES.has(c))) return { label: span[1].trim(), rest: span[3] };
   return null;
@@ -173,10 +176,11 @@ function itemRest(lines, k, indent, column, rest) {
   let blank = false;
   for (let j = k + 1; j < lines.length; j++) {
     const t = lines[j].text;
-    if (!t.trim()) { blank = true; continue; }   // after a blank line the text must reach the content column
+    if (!t.trim()) { blank = true; continue; }   // after a blank line the next paragraph must reach the content column
     if (QMD_ITEM.test(t) || ANY_HEADING.test(t) || divFence(t)) break;
-    const lead = t.match(/^\s*/)[0].length;
+    const lead = width(t.match(/^[ \t]*/)[0]);
     if (lead <= indent || (blank && lead < column)) break;
+    blank = false;                                 // later lines of that paragraph may be lazy
     parts.push(t.trim());
   }
   return firstSentence(plainMd(parts.join(' ')));
@@ -188,13 +192,13 @@ function parseQmd(all) {
   lines.forEach(({ no, text }, k) => {
     const heading = text.match(QMD_HEADING);
     if (heading) {
-      const shown = headingText(heading[2]);   // may be empty: an untitled slide is listed too
+      const shown = headingText(heading[2] ?? '');   // may be empty: an untitled slide is listed too
       // The text after a heading: the next line that is not empty and not a div fence, unless another
       // heading comes first. A list item loses its marker and lead-in label; a prose line is used as it is.
       let after = '';
       for (let j = k + 1; j < lines.length; j++) {
         const t = lines[j].text;
-        if (!t.trim() || divFence(t)) continue;
+        if (!t.trim() || divFence(t) || /^\s*<!--.*-->\s*$/.test(t)) continue;
         if (ANY_HEADING.test(t)) break;
         const it = t.match(QMD_ITEM);
         after = it ? (labelOf(it[4])?.rest ?? it[4]) : t;
@@ -208,7 +212,7 @@ function parseQmd(all) {
     const found = labelOf(item[4]);
     if (found) {
       items.push({ no, kind: 'label', text: found.label.trim(), plain: plainMd(found.label),
-        after: itemRest(lines, k, item[1].length, item[1].length + item[2].length + item[3].length, found.rest) });
+        after: itemRest(lines, k, width(item[1]), width(item[1]) + item[2].length + width(item[3]), found.rest) });
     }
   });
   return items;
