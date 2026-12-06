@@ -26,7 +26,7 @@
 
 ## 4. spectra-verify 的修正
 
-- [ ] 4.1 tests/check-labels.test.mjs 測 `\begin{frame}{X}` 標題，標記 `spec-example: slide-label-check / beamer frame titles written as a frame argument are read`；驗證：修改前執行失敗
-- [ ] 4.2 同檔測中文標籤與帶重音的字，標記 `spec-example: slide-label-check / Chinese labels and accented words are compared`；驗證：修改前執行失敗
-- [ ] 4.3 check-labels.mjs 讀 `\begin{frame}[...]{X}` 標題，字改用 Unicode 字母，中日韓文字依 spec 比對前兩個字；驗證：node --test tests/check-labels.test.mjs 全部通過
-- [ ] 4.4 slide-qa 的 SKILL.md 那一列補上 `--skip-classes`；README 與 plugin.json 的描述加上 check-labels；plugin.json 與 .claude-plugin/marketplace.json 版本升到 0.9.0；驗證：npm test 全部通過，兩個檔案的版本一致
+- [x] 4.1 tests/check-labels.test.mjs 測 `\begin{frame}{X}` 標題，標記 `spec-example: slide-label-check / beamer frame titles written as a frame argument are read`；驗證：修改前執行失敗
+- [x] 4.2 同檔測中文標籤與帶重音的字，標記 `spec-example: slide-label-check / Chinese labels and accented words are compared`；驗證：修改前執行失敗
+- [x] 4.3 check-labels.mjs 讀 `\begin{frame}[...]{X}` 標題，字改用 Unicode 字母，中日韓文字依 spec 比對前兩個字；驗證：node --test tests/check-labels.test.mjs 全部通過
+- [x] 4.4 slide-qa 的 SKILL.md 那一列補上 `--skip-classes`；README 與 plugin.json 的描述加上 check-labels；plugin.json 與 .claude-plugin/marketplace.json 版本升到 0.9.0；驗證：npm test 全部通過，兩個檔案的版本一致
