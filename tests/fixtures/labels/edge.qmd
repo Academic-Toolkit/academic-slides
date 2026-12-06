@@ -1,0 +1,23 @@
+## Rotation
+
+**Rotation** is fixed only up to a transformation.
+
+## Empty slide
+
+## Next slide
+
+Empty words here.
+
+```
+``` not a close
+- **Inside** Inside code.
+```
+
+1) **Order** Order matters.
+
+## Title ##
+
+Title words.
+
+- **[On](rotation.html)** Rotation is fixed.
+- **$x$ Weights** Weights correct selection.
