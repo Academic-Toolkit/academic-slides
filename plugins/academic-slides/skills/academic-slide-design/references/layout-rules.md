@@ -42,10 +42,10 @@ Violating example: each label and the heading repeat the first words of the text
 - **Weights** Weights correct for unequal selection.
 ```
 
-Compliant example: the items open with full sentences; the one label that stays is a name the slide refers back to; the title says what follows.
+Compliant example: the items open with full sentences; the one label that stays is a name the slide refers back to; the title says what the two items say.
 
 ```markdown
-## Larger samples and weights both reduce bias
+## Larger samples and weights reduce two kinds of error
 
 - Sampling error shrinks as the sample grows.
 - **(A1)** Every stratum has at least two units; the weights below rely on (A1).

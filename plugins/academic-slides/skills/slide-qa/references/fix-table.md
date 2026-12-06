@@ -33,9 +33,9 @@ Each row gives the usual cause and a fix that keeps the deck consistent with the
 
 | Listed item | Meaning | Fix |
 |---|---|---|
-| `label: X -- repeats: x` | A bold label repeats the first words of its sentence. | Delete the label and let the item open with its full sentence. |
+| `label: X -- repeats: x` | A bold label repeats the first words of its sentence. | First check whether the text refers back to the label; if it does not, delete the label and let the item open with its full sentence. |
 | `heading: X -- repeats: x` | A section heading or slide title repeats the text right after it. | Retitle it with what the slide or section says, or cut the repeated opening of the text. |
-| `label: X` without `repeats` | A label that does not repeat its sentence. | Keep it if the text refers back to it, such as an assumption tag; otherwise turn it into a full sentence. |
+| `label: X` without `repeats` | A label that does not repeat the first words of its sentence; the check does not say whether it is needed. | Keep it if the text refers back to it, such as an assumption tag; otherwise turn it into a full sentence. |
 
 ## check-mathjax.mjs
 

@@ -85,7 +85,7 @@ node scripts/check-layout.mjs --shots           # 2. layout; screenshots of ever
 node scripts/check-mathjax.mjs                  # 3. red math
 node scripts/check-density.mjs --tex beamer/<deck>.tex   # 4. words, bullets, titles
 node scripts/check-fill.mjs                     # 5. half-empty slides (advice, never fails)
-node scripts/check-labels.mjs --tex beamer/<deck>.tex   # 5b. lead-in labels and headings that repeat their text (advice, never fails)
+node scripts/check-labels.mjs   # 5b. lead-in labels and headings that repeat their text (advice, never fails); add --tex beamer/<deck>.tex to read the beamer mirror too
 node scripts/export-pdf.mjs                     # 6. offline PDF; page count = slide count
 node scripts/handout.mjs                        # 7. A4 handout (optional): 2 × 2 landscape; --portrait for 3 rows × 2 columns
 ```
