@@ -23,6 +23,7 @@ All scripts live in `scripts/` next to this file. Every script prints its usage 
 | `check-fill.mjs` | content slides whose body reaches less than the threshold of the space between title and footer, with a suggested class | `--html`, `--threshold 0.70` |
 | `check-density.mjs` | more than N body words or bullets on a main-body slide; with `--tex`, the same for the beamer mirror plus an in-order title comparison | `--qmd`, `--tex`, `--words 35`, `--bullets 3`, `--skip-classes`, `--skip-macros` |
 | `check-mathjax.mjs` | MathJax parse errors and undefined macros (MathJax 3 shows these as red text, not as error nodes) | `--html` |
+| `check-labels.mjs` | advisory, never fails: every bold lead-in label and every heading, each marked `repeats` when its first content word reappears in the first 8 words of the text after it; with `--tex`, the beamer mirror's `\item \textbf{}` labels and titles too | `--qmd`, `--tex`, `--label-classes k` |
 | `export-pdf.mjs` | writes the PDF through revealjs print mode, one page per slide; each page is the slide plus the deck's revealjs margin (1056×594 pt for a 1280×720 slide) | `--html`, `--out` |
 | `handout.mjs` | lays a deck PDF (this export or a beamer PDF) out on A4 for printing: landscape 2 rows × 2 columns by default, portrait 3 rows × 2 columns with `--portrait`; see [Handouts](#handouts) | `--pdf`, `--out`, `--portrait`, `--rows` `--cols`, `--margin 12`, `--gap 8`, `--no-frame`, `--frame-width 0.4`, `--title`, `--no-header`, `--no-page-numbers`, `--cjk-font` |
 
@@ -68,6 +69,7 @@ TaskCreate(subject="check-layout --shots", description="exit 0 (3 means not chec
 TaskCreate(subject="check-mathjax", description="exit 0: no parse errors, no undefined macros")
 TaskCreate(subject="check-density", description="--qmd, plus --tex when the deck has a beamer mirror; exit 0, titles match")
 TaskCreate(subject="check-fill", description="every flagged slide reviewed: roomy, vc, a figure, or kept as is with a reason (advice, never fails)")
+TaskCreate(subject="check-labels", description="every listed label and heading reviewed: removed when it only repeats its text, kept when the text refers back to it or it says what follows (advice, never fails)")
 TaskCreate(subject="export-pdf", description="PDF written; its page count equals the slide count")
 TaskCreate(subject="Look at every screenshot", description="open each qa/<deck>-NN.png at full size, plus -flagged and -print-NN-flagged; a contact sheet does not count")
 TaskCreate(subject="Fix and re-run", description="each failure fixed per references/fix-table.md; the failed checks re-run until they pass")
@@ -83,6 +85,7 @@ node scripts/check-layout.mjs --shots           # 2. layout; screenshots of ever
 node scripts/check-mathjax.mjs                  # 3. red math
 node scripts/check-density.mjs --tex beamer/<deck>.tex   # 4. words, bullets, titles
 node scripts/check-fill.mjs                     # 5. half-empty slides (advice, never fails)
+node scripts/check-labels.mjs --tex beamer/<deck>.tex   # 5b. lead-in labels and headings that repeat their text (advice, never fails)
 node scripts/export-pdf.mjs                     # 6. offline PDF; page count = slide count
 node scripts/handout.mjs                        # 7. A4 handout (optional): 2 × 2 landscape; --portrait for 3 rows × 2 columns
 ```

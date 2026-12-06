@@ -29,6 +29,14 @@ Each row gives the usual cause and a fix that keeps the deck consistent with the
 | `<-- over limit` (bullets) | A list of more than three points. | Merge points, or split the slide. Use bullets, not numbered lists; only the outline uses section numbers. |
 | `title mismatch at main slide N` | A slide was added, removed, moved, or retitled in one deck only. | Update the beamer mirror to match the Quarto master, which is the content source. Backup slides are not compared. |
 
+## check-labels.mjs
+
+| Listed item | Meaning | Fix |
+|---|---|---|
+| `label: X -- repeats: x` | A bold label repeats the first words of its sentence. | Delete the label and let the item open with its full sentence. |
+| `heading: X -- repeats: x` | A section heading or slide title repeats the text right after it. | Retitle it with what the slide or section says, or cut the repeated opening of the text. |
+| `label: X` without `repeats` | A label that does not repeat its sentence. | Keep it if the text refers back to it, such as an assumption tag; otherwise turn it into a full sentence. |
+
 ## check-mathjax.mjs
 
 | Message | Usual cause | Fix |
