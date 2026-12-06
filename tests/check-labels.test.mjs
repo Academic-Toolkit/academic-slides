@@ -270,3 +270,16 @@ test('reading rules checked by the third verify round', () => {
   assert.equal(mark(tex3(t.out, 'label', 'Mean')), 'mean', t.out);           // a blank line inside an item
   none(tex3(t.out, 'label', 'Cost'), 'Cost');                                // an escaped dollar inside math
 });
+
+// Not Examples of their own: the rows of the fourth verify round that the owner chose to fix before merging.
+test('reading rules checked by the fourth verify round', () => {
+  const q = run(['--qmd', 'edge4.qmd']);
+  assert.ok(lines(q.out).some((l) => /^edge4\.qmd:1: heading: $/.test(l)), 'a bare ## is listed: ' + q.out);
+  assert.equal(mark(find(q.out, 'heading', 'Results')), 'results', q.out);            // a comment-only line is passed over
+  assert.equal(mark(find(q.out, 'label', 'Value')), 'value', q.out);                  // an underscore separates words
+  assert.ok(find(q.out, 'label', 'p < .05\\*'), q.out);                               // a label ending in an escaped asterisk
+  assert.equal(mark(find(q.out, 'label', 'Rotation of *axes*')), 'rotation', q.out);  // nested italics
+  assert.equal(mark(find(q.out, 'label', 'Code')), 'code', q.out);                    // "<!--" inside inline code
+  assert.equal(mark(find(q.out, 'label', 'Scale')), 'scale', q.out);                  // a lazy line after the paragraph start
+  assert.equal(mark(find(q.out, 'label', 'Tab')), 'tab', q.out);                      // a tab reaches the content column
+});
