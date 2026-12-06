@@ -283,3 +283,12 @@ test('reading rules checked by the fourth verify round', () => {
   assert.equal(mark(find(q.out, 'label', 'Scale')), 'scale', q.out);                  // a lazy line after the paragraph start
   assert.equal(mark(find(q.out, 'label', 'Tab')), 'tab', q.out);                      // a tab reaches the content column
 });
+
+// Not Examples of their own: the rows of the narrow verify after round 4.
+test('reading rules checked by the narrow verify', () => {
+  const q = run(['--qmd', 'edge5.qmd']);
+  assert.equal(mark(find(q.out, 'label', '*Mean* estimate')), 'mean', q.out); // nested italics at the start
+  assert.equal(mark(find(q.out, 'label', 'Pair')), 'pair', q.out);            // a run of underscores separates words
+  assert.equal(mark(find(q.out, 'label', 'Scale')), 'scale', q.out);          // a tab moves to the next tab stop
+  assert.ok(find(q.out, 'label', 'Deep'), q.out);
+});

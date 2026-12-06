@@ -1,0 +1,6 @@
+- ***Mean* estimate** Mean estimate is stable.
+- **Pair** p__pair is small.
+10.	**Scale**
+
+    Scale changes.
+ 	- **Deep** Deep text.
