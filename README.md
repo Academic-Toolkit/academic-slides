@@ -38,6 +38,7 @@ node $SKILLS/slide-qa/scripts/check-layout.mjs --shots        # screenshots in q
 node $SKILLS/slide-qa/scripts/check-mathjax.mjs
 node $SKILLS/slide-qa/scripts/check-density.mjs
 node $SKILLS/slide-qa/scripts/check-fill.mjs
+node $SKILLS/slide-qa/scripts/check-labels.mjs              # lead-in labels and headings that repeat their text (advice)
 node $SKILLS/slide-qa/scripts/export-pdf.mjs
 node $SKILLS/slide-qa/scripts/handout.mjs                    # A4 handout: 2 × 2; --portrait for 3 rows × 2 columns
 ```

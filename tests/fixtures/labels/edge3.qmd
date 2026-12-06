@@ -1,0 +1,14 @@
+## {.smaller}
+
+Results are shown below.
+
+- ***Rotation*** Rotation is bold and italic.
+- **Draft** Text <!-- draft --> here.
+- **Power** When p<alpha and total sample size n>30, power improves.
+10. **Scale**
+
+  Scale matters.
+- **Scope** See [paper](https://example.org/a_(b_(scope))) here.
+- [Dose \[mg\]]{.k} Dose was measured.
+- **旋轉** 這是*旋*轉的示範。
+- **Code** Use ``x ` code`` now.

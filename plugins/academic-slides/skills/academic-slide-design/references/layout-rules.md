@@ -10,6 +10,7 @@ Each rule comes with its reason. These rules came from repeated review of one st
 | One sentence per line. If a sentence wraps inside a narrow column, change the layout (full-width text, figure below) rather than accepting the break. | A sentence broken mid-phrase is read as two fragments. |
 | Every slide title fits on one line (about 65 characters at 1280 px). Drop prefixes such as "Simulation A result:". | Two-line titles push the content down and break the visual rhythm of the deck. |
 | Bulleted lists throughout; no numbered lists except the outline's section numbers. | Mixing numbered and bulleted lists suggests an order that does not exist. |
+| A bold lead-in label on a list item, a section heading or a slide title stays only when the reader needs it: the text refers back to it later (an assumption tag such as (A1), a numbered step), or the heading says what follows. A label or heading that only repeats the first words of its text goes, and the item opens with a full sentence. `check-labels.mjs` lists the candidates; see the examples below. | A label that repeats the sentence is read twice and breaks the sentence into a phrase and a second start. |
 | The outline lists section titles only, in large type; no "question" column. | The outline is a map, not a summary. |
 | At most 35 body words and 3 bullets per main-body slide, not counting mathematics, tables, notes, and source lines. | The audience reads or listens, not both. |
 | No grey footnotes on discussion slides. Source lines hold citations only, never script paths or file names. | Grey text is hard to read and invites the audience to stop listening. |
@@ -27,3 +28,27 @@ Each rule comes with its reason. These rules came from repeated review of one st
 | Simulation slides carry no letter tags (A, B, C) or badges; the setting slide restates the compared methods with citations. Details in evidence-slides.md. | Letters force the audience to remember a code; restating the methods lets a slide stand on its own. |
 | A research overview has one slide per study. | Two studies on one slide halve the time each gets and blur the map. |
 | Every number comes from the final version of its source (for example the submitted thesis, not earlier defense slides). | Reviewers check numbers against the published version. |
+
+## Lead-in labels and headings: examples
+
+These examples are constructed.
+
+Violating example: each label and the heading repeat the first words of the text after them.
+
+```markdown
+## Sampling error
+
+- **Sampling** Sampling error shrinks as the sample grows.
+- **Weights** Weights correct for unequal selection.
+```
+
+Compliant example: the items open with full sentences; the one label that stays is a name the slide refers back to; the title says what the two items say.
+
+```markdown
+## Larger samples and weights reduce two kinds of error
+
+- Sampling error shrinks as the sample grows.
+- **(A1)** Every stratum has at least two units; the weights below rely on (A1).
+- Weights correct for unequal selection under (A1).
+```
+

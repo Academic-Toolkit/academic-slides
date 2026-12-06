@@ -16,7 +16,7 @@ This skill holds the principles. The `slide-deck-scaffold` skill has templates t
 3. **Name terms with colored braces.** Label in plain words what a term means ("sorting", "firm premia"), not jargon ("solved for") or an author's name. Give one color to each object, in the formula and in its table.
 4. **Keep body text consistent.** Scale a sparse slide's body by at most 1.18 times and never scale titles. Centre what is still sparse, or add a figure that earns its place.
 5. **One sentence per line; titles on one line.** If text wraps inside a narrow column, change the layout to full width rather than accepting the break.
-6. **Bullets, not numbered lists.** The only numbers are the outline's section numbers. The outline lists section titles only.
+6. **Bullets, not numbered lists; no lead-in label or heading the reader does not need.** The only numbers are the outline's section numbers. The outline lists section titles only. A bold lead-in label, a section heading or a slide title stays when the text refers back to it; a heading or title also stays when it says what follows. One that only repeats the first words of its text goes (see [references/layout-rules.md](references/layout-rules.md)).
 7. **Highlight only the numbers you will say aloud** in a table: the key value, the method you recommend, the failure. Never color whole rows by category.
 8. **No letter tags on simulations.** Title them by what they study. The setting slide restates the methods compared, with citations. Metric definitions go to the backup.
 9. **No grey footnotes on discussion slides, and no file paths in source lines.** Source lines hold citations; limitations are spoken, and the notes hold them.
@@ -43,7 +43,10 @@ TaskCreate(subject="Read the references the task needs", description="from the R
 TaskCreate(subject="Review slide by slide against the ten rules", description="each problem reported with the slide title, the rule, and a concrete fix")
 TaskCreate(subject="Run slide-qa", description="the slide-qa skill, with its own task list, including looking at every screenshot")
 TaskCreate(subject="Work through the checklist", description="every item in references/checklist.md ticked before calling the deck done")
+TaskCreate(subject="Posters only: send the text to perspective-writer", description="when the work is a poster, before the poster text is final send the text, not the layout, to the perspective-writer skill, review its suggestions and apply only the ones the author accepts; when perspective-writer is not installed, report this step as skipped; a slide deck skips this step")
 ```
+
+The last task exists only for a poster. A slide deck does not create it. Until `perspective-writer` has a facet for poster text, its core discipline applies.
 
 ## How to review a deck
 

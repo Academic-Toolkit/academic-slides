@@ -125,6 +125,7 @@ const SCRIPT_OPTIONS = {
   'check-fill.mjs': { file: 'html', valued: ['threshold', 'width', 'height', 'footer'], number: 'threshold' },
   'check-layout.mjs': { file: 'html', valued: ['width', 'height', 'footer', 'out'], number: 'width', flag: 'shots' },
   'check-mathjax.mjs': { file: 'html', valued: [] },
+  'check-labels.mjs': { file: 'qmd', valued: ['tex', 'label-classes', 'skip-classes'] },
   'export-pdf.mjs': { file: 'html', valued: ['width', 'height', 'out'], number: 'height' },
 };
 
@@ -170,14 +171,14 @@ test('check-fill refuses a threshold that is not a number instead of running wit
 // empty folder the script then stops at the deck lookup or the missing file, not at the options.
 const SAMPLE = {
   html: 'x.html', qmd: 'x.qmd', tex: 'x.tex', out: 'out', footer: '.reveal .footer', threshold: '0.70', width: '1280',
-  height: '720', words: '35', bullets: '3', 'skip-classes': 'notes,hidden', 'skip-macros': 'simtag',
+  height: '720', words: '35', bullets: '3', 'skip-classes': 'notes,hidden', 'skip-macros': 'simtag', 'label-classes': 'k',
 };
 
 test('every option listed in slide-qa SKILL.md is accepted by its script', () => {
   const skill = readFileSync(path.join(SKILL, 'SKILL.md'), 'utf8');
   const rows = [...skill.matchAll(/^\| `([a-z-]+\.mjs)` \|.*\| ((?:`--[^`]+`(?:, )?)+) \|$/gm)];
   const scripts = rows.map((m) => m[1]).filter((s) => s !== 'handout.mjs');
-  assert.deepEqual(scripts.sort(), Object.keys(SCRIPT_OPTIONS).sort(), 'the SKILL.md table lists the five scripts');
+  assert.deepEqual(scripts.sort(), Object.keys(SCRIPT_OPTIONS).sort(), 'the SKILL.md table lists the six scripts');
   for (const [, script, cell] of rows) {
     if (script === 'handout.mjs') continue;
     const args = [];

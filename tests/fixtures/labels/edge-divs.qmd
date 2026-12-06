@@ -1,0 +1,9 @@
+::: notes
+- **Hidden** Hidden text.
+:::
+
+::: {data-x=".notes"}
+- **Shown** Shown text.
+:::
+
+- [Rotation]{data-y=".k"} Rotation text.

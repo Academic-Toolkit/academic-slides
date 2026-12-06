@@ -1,0 +1,30 @@
+---
+title: "A constructed deck"
+---
+
+## Judgments
+
+Judgments are left to the analyst at three points.
+
+- **Rotation** Loadings are determined only up to rotation.
+- **(NC)** No cross-loading: each item loads on one factor.
+- [Example]{.k} An example of one item.
+- [Aside]{.other} Aside text that is not a label.
+- A plain item without a label.
+
+::: {.notes}
+- **Hidden** Hidden notes are not on the slide.
+:::
+
+```
+- **Code** Code blocks are not read.
+```
+
+## 5. Results on the tests
+
+The node tests split the items into three groups.
+
+## 中文與重音
+
+- **旋轉** 旋轉只決定到某個程度。
+- **Économie** Économie is large.

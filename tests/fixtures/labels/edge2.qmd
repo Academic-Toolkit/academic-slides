@@ -1,0 +1,23 @@
+- **旋轉**旋轉只決定到某個程度。
+- **Rotation**—rotation is fixed.
+- **Pre-test** Pre-treatment trends were checked.
+- **Power** When a < b and c d e f g > h then power drops.
+- **Scale**
+
+  Scale matters.
+- **[On][rotation]** Rotation is fixed.
+- **Scope** See [the paper](https://example.org/a_(x)/scope) here.
+- ***** Stars here.
+- **R語言**R語言很好用。
+
+::: {title="a } b" .notes}
+- **Hidden** Hidden text.
+:::
+
+```x``` is inline code here.
+
+- **After** After the code.
+- ```
+  - **InCode** InCode text.
+  ```
+- **Later** Later text.

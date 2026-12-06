@@ -1,0 +1,3 @@
+- **Rotation** Loadings are fixed
+  only up to rotation.
+- **Model** Short. Model fit is good.
