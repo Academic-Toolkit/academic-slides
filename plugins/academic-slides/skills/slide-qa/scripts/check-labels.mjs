@@ -101,7 +101,7 @@ function plainMd(s) {
     .replace(new RegExp(ATTR, 'g'), ' ')
     .replace(/<\/?(?:a|b|i|u|s|em|strong|span|div|p|br|hr|img|sup|sub|small|code|kbd|mark|font|del|ins)\b[^<>]*>/gi, ' ')
     .replace(/[*~^]/g, '')                      // emphasis marks join, so *旋*轉 stays 旋轉
-    .replace(/(?<![\p{L}\p{N}])_+|_+(?![\p{L}\p{N}])/gu, '')  // _emphasis_ at a word edge
+    .replace(/(?<![\p{L}\p{N}_])_+|_+(?![\p{L}\p{N}_])/gu, '')  // _emphasis_ at a word edge
     .replace(/_/g, ' ')                         // p_value: an underscore inside a word separates words
     .replace(/\\?[[\]]/g, ' ');
 }
@@ -150,7 +150,8 @@ function qmdLines(all) {
   return out;
 }
 
-const width = (ws) => ws.replace(/\t/g, '    ').length;
+// The column after a line's leading characters, a tab moving to the next multiple of 4.
+const width = (lead) => { let c = 0; for (const ch of lead) c = ch === '\t' ? c + 4 - (c % 4) : c + 1; return c; };
 const QMD_ITEM = /^(\s*)([-*+]|\d{1,9}[.)])(\s+)(.*)$/;
 const QMD_HEADING = /^ {0,3}(#{1,3})(?:\s+(.*?))?\s*$/;
 const ANY_HEADING = /^ {0,3}#{1,6}(\s|$)/;
@@ -158,7 +159,9 @@ const ANY_HEADING = /^ {0,3}#{1,6}(\s|$)/;
 // One label at the start of a list item's text: **X** with its delimiters touching X, or a [X]{...} span
 // with a class in --label-classes.
 function labelOf(text) {
-  const bold = text.match(/^(\*{2,3})(?![\s*])(.+?)(?<![\s\\])\1(?!\*)[:.：]?\s*(.*)$/);
+  // bold-italic ***X***, or bold **X** whose text may open with an italic *x*
+  const bold = text.match(/^(\*{3})(?![\s*])(.+?)(?<![\s\\])\*{3}(?!\*)[:.：]?\s*(.*)$/)
+    || text.match(/^(\*{2})(?!\s)(.+?)(?<![\s\\])\*{2}(?!\*)[:.：]?\s*(.*)$/);
   if (bold && /[^*\s]/.test(bold[2])) return { label: bold[2], rest: bold[3] };
   const span = text.match(new RegExp(String.raw`^\[((?:\\.|[^\]\\])+)\]` + ATTR + String.raw`\s*(.*)$`));
   if (span && classesOf(span[2]).some((c) => LABEL_CLASSES.has(c))) return { label: span[1].trim(), rest: span[3] };
@@ -212,7 +215,7 @@ function parseQmd(all) {
     const found = labelOf(item[4]);
     if (found) {
       items.push({ no, kind: 'label', text: found.label.trim(), plain: plainMd(found.label),
-        after: itemRest(lines, k, width(item[1]), width(item[1]) + item[2].length + width(item[3]), found.rest) });
+        after: itemRest(lines, k, width(item[1]), width(item[1] + item[2] + item[3]), found.rest) });
     }
   });
   return items;
