@@ -65,7 +65,7 @@ test('poster task list sends the text to perspective-writer', () => {
   assert.ok(step, 'no task-list step calls perspective-writer');
   assert.match(step, /when the work is a poster/i);
   assert.match(step, /before the poster text is final/i);
-  assert.match(step, /not the layout/i);
+  assert.match(step, /send the text, not the layout, to the perspective-writer skill/i);
   assert.match(step, /a slide deck skips this step/i);
 });
 
@@ -85,8 +85,10 @@ test('slide-qa and the checklist document check-labels', () => {
   const qa = read('slide-qa/SKILL.md');
   const table = qa.slice(qa.indexOf('## The checks'), qa.indexOf('## Handouts'));
   assert.match(table, /check-labels\.mjs[^\n]*advisory/i);
-  assert.match(qa.slice(qa.indexOf('## Step 0')), /check-labels/);
-  assert.match(qa.slice(qa.indexOf('## Workflow')), /check-labels\.mjs/);
+  // each section alone: from its heading to the next heading of the same level
+  const section = (name) => { const i = qa.indexOf(name); const j = qa.indexOf('\n## ', i + name.length); return qa.slice(i, j < 0 ? undefined : j); };
+  assert.match(section('## Step 0'), /TaskCreate\(subject="check-labels"/);
+  assert.match(section('## Workflow'), /node scripts\/check-labels\.mjs/);
   assert.match(read('slide-qa/references/fix-table.md'), /check-labels/);
   assert.match(read('academic-slide-design/references/checklist.md'), /check-labels\.mjs/);
 });

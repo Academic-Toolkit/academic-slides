@@ -71,11 +71,11 @@ test('notes and fenced code are not read', () => {
 // spec-example: slide-label-check / beamer items and frame titles are read
 test('beamer items and frame titles are read', () => {
   const r = run(['--qmd', 'deck.qmd', '--tex', 'deck.tex']);
-  assert.ok(find(r.out, 'heading', 'Setting'), r.out + r.err);
-  const l = lines(r.out).find((x) => x.startsWith('deck.tex:') && x.includes(': label: Setting'));
+  assert.ok(lines(r.out).find((x) => x.startsWith('deck.tex:') && is(x, 'heading', 'Setting')), r.out + r.err);
+  const l = lines(r.out).find((x) => x.startsWith('deck.tex:') && is(x, 'label', 'Setting'));
   assert.ok(l, r.out + r.err);
   assert.match(l, /-- repeats: setting$/);
-  const a = lines(r.out).find((x) => x.startsWith('deck.tex:') && x.includes(': label: (A)'));
+  const a = lines(r.out).find((x) => x.startsWith('deck.tex:') && is(x, 'label', '(A)'));
   assert.ok(a, r.out + r.err);
   assert.doesNotMatch(a, /repeats/);
 });
@@ -98,7 +98,7 @@ test('a missing deck file exits 2', () => {
 // spec-example: slide-label-check / beamer frame titles written as a frame argument are read
 test('beamer frame titles written as a frame argument are read', () => {
   const r = run(['--qmd', 'deck.qmd', '--tex', 'deck.tex']);
-  const l = lines(r.out).find((x) => x.startsWith('deck.tex:') && x.includes(': heading: Design'));
+  const l = lines(r.out).find((x) => x.startsWith('deck.tex:') && is(x, 'heading', 'Design'));
   assert.ok(l, r.out + r.err);
   assert.match(l, /-- repeats: design$/);
 });
@@ -247,4 +247,26 @@ test('reading rules checked by the second verify round', () => {
   assert.equal(mark(b), null, b);          // \cite {key} with a space
   assert.equal(tex2(t.out, 'heading', 'Code'), undefined, t.out);       // \verb text is not a title
   assert.equal(mark(tex2(t.out, 'heading', 'Long section')), 'long', t.out); // "]" inside braces in [..]
+});
+
+// Not Examples of their own: the reading rules of the requirement that the third verify round checked.
+test('reading rules checked by the third verify round', () => {
+  const tex3 = texIn('edge3.tex');
+  const q = run(['--qmd', 'edge3.qmd']);
+  const none = (l, what) => { assert.ok(l, `${what} not listed: ` + q.out); assert.equal(mark(l), null, l); };
+  assert.ok(lines(q.out).some((l) => l.endsWith(': heading: ')), 'an untitled heading is listed: ' + q.out);
+  assert.equal(mark(find(q.out, 'label', 'Rotation')), 'rotation', q.out);   // bold and italic
+  none(find(q.out, 'label', 'Draft'), 'Draft');                              // an HTML comment is not text
+  none(find(q.out, 'label', 'Power'), 'Power');                              // "<alpha ... n>" is not a tag
+  none(find(q.out, 'label', 'Scale'), 'Scale');                              // left of the content column
+  none(find(q.out, 'label', 'Scope'), 'Scope');                              // two levels of parentheses
+  assert.equal(mark(find(q.out, 'label', 'Dose \\[mg\\]')), 'dose', q.out);  // escaped brackets in a span
+  assert.equal(mark(find(q.out, 'label', '旋轉')), '旋轉', q.out);           // emphasis inside Chinese text
+  none(find(q.out, 'label', 'Code'), 'Code');                                // a code span holding a backtick
+  const t = run(['--qmd', 'edge-items.qmd', '--tex', 'edge3.tex']);
+  assert.equal(mark(tex3(t.out, 'heading', 'After')), 'after', t.out);       // a comment after \\, then \$$x$
+  assert.ok(tex3(t.out, 'label', 'Price'), t.out);
+  none(tex3(t.out, 'label', 'Pt'), 'Pt');                                    // the [2pt] of a line break
+  assert.equal(mark(tex3(t.out, 'label', 'Mean')), 'mean', t.out);           // a blank line inside an item
+  none(tex3(t.out, 'label', 'Cost'), 'Cost');                                // an escaped dollar inside math
 });
