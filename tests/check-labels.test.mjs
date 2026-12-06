@@ -292,3 +292,10 @@ test('reading rules checked by the narrow verify', () => {
   assert.equal(mark(find(q.out, 'label', 'Scale')), 'scale', q.out);          // a tab moves to the next tab stop
   assert.ok(find(q.out, 'label', 'Deep'), q.out);
 });
+
+// Not an Example of its own: a significance legend line is not a label (second narrow verify).
+test('a significance legend line is not a label', () => {
+  const q = run(['--qmd', 'edge6.qmd']);
+  assert.equal(lines(q.out).filter((l) => l.includes(': label: ')).length, 0, q.out);
+  assert.equal(mark(find(q.out, 'heading', 'Significance')), 'significance', q.out);
+});
