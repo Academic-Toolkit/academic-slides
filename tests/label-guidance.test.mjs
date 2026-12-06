@@ -2,7 +2,7 @@
 // Run with: node --test tests/
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
@@ -25,12 +25,23 @@ test('layout rules state the label and heading rule with examples', () => {
   const block = (name) => rules.slice(rules.indexOf(name)).split('```markdown\n')[1].split('```')[0];
   const listed = (md) => {
     const dir = mkdtempSync(path.join(os.tmpdir(), 'labels-ex-'));
-    writeFileSync(path.join(dir, 'ex.qmd'), md);
-    const r = spawnSync(process.execPath, [CHECK, '--qmd', 'ex.qmd'], { cwd: dir, encoding: 'utf8' });
-    return Number(r.stdout.trim().split('\n').at(-1).match(/(\d+) repeat/)[1]);
+    try {
+      writeFileSync(path.join(dir, 'ex.qmd'), md);
+      const r = spawnSync(process.execPath, [CHECK, '--qmd', 'ex.qmd'], { cwd: dir, encoding: 'utf8' });
+      return Number(r.stdout.trim().split('\n').at(-1).match(/(\d+) repeat/)[1]);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
   };
   assert.ok(listed(block('Violating example')) >= 3, 'the violating example does not repeat');
-  assert.equal(listed(block('Compliant example')), 0, 'the compliant example repeats');
+  const compliant = block('Compliant example');
+  assert.equal(listed(compliant), 0, 'the compliant example repeats');
+  // every item of the compliant example opens with a full sentence, unless its label is a name such as (A1)
+  const items = compliant.split('\n').filter((l) => l.startsWith('- '));
+  assert.ok(items.length >= 3, compliant);
+  for (const item of items) {
+    const text = item.slice(2).replace(/^\*\*\([^)]*\)\*\*\s*/, '');
+    assert.match(text, /^[A-Z][^.]*\s\S+\s\S+[^.]*\.$/, `not a full sentence: ${item}`);
+  }
+  assert.ok(block('Violating example').split('\n').filter((l) => /^- \*\*/.test(l)).length >= 2, 'the violating example has no labels');
 });
 
 // spec-example: slide-label-guidance / the ten rules point to the label rule
@@ -41,8 +52,8 @@ test('the ten rules point to the label rule', () => {
   assert.ok(rule, 'no rule among the ten names lead-in labels');
   assert.match(rule, /^6\. /);
   // the label keeps only for a reference back; the heading keeps only for saying what follows
-  assert.match(rule, /lead-in label stays only when the text refers back to it/i);
-  assert.match(rule, /heading or (a )?slide title stays only when it says what follows/i);
+  assert.match(rule, /lead-in label, a section heading or a slide title stays when the text refers back to it/i);
+  assert.match(rule, /heading or (a )?(slide )?title also stays when it says what follows/i);
   assert.match(rule, /layout-rules\.md/);
 });
 
@@ -66,7 +77,7 @@ test('poster step reviews suggestions and reports a missing skill', () => {
   assert.doesNotMatch(step, /apply what it finds/i);
   assert.match(step, /review its suggestions/i);
   assert.match(step, /only the ones the author accepts/i);
-  assert.match(step, /not installed[^"]*skipped/i);
+  assert.match(step, /not installed, report this step as skipped/i);
 });
 
 // spec-example: slide-label-check / slide-qa and the checklist document check-labels

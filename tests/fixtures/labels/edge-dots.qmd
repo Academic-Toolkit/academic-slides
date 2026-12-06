@@ -1,5 +1,6 @@
 ---
 title: "A constructed deck"
+# Front heading
 ...
 
 - **Rotation** Rotation matters.

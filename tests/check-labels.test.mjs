@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,7 +18,8 @@ function run(args) {
   return { code: r.status, out: r.stdout, err: r.stderr };
 }
 const lines = (out) => out.split('\n').filter(Boolean);
-const find = (out, kind, text) => lines(out).find((l) => l.includes(`: ${kind}: ${text}`));
+const is = (l, kind, text) => l.endsWith(`: ${kind}: ${text}`) || l.includes(`: ${kind}: ${text} -- repeats: `);
+const find = (out, kind, text) => lines(out).find((l) => is(l, kind, text));
 
 // spec-example: slide-label-check / a bold label that repeats its sentence is marked
 test('a bold label that repeats its sentence is marked', () => {
@@ -113,22 +114,29 @@ test('Chinese labels and accented words are compared', () => {
   assert.match(fr, /-- repeats: économie$/);
 });
 
-const tex = (out, kind, text) => lines(out).find((x) => x.startsWith('edge.tex:') && x.includes(`: ${kind}: ${text}`));
+const texIn = (file) => (out, kind, text) => lines(out).find((x) => x.startsWith(`${file}:`) && is(x, kind, text));
+const tex = texIn('edge.tex');
+const tex2 = texIn('edge2.tex');
+const tmp = (prefix) => mkdtempSync(path.join(os.tmpdir(), prefix));
 const mark = (l) => (l && l.includes(' -- repeats: ') ? l.split(' -- repeats: ')[1] : null);
 
 // spec-example: slide-label-check / front matter closed with three dots is skipped
 test('front matter closed with three dots is skipped', () => {
   const r = run(['--qmd', 'edge-dots.qmd']);
   assert.ok(find(r.out, 'label', 'Rotation'), r.out + r.err);
+  // the front matter holds a line that reads as a heading if the front matter is read
+  assert.equal(find(r.out, 'heading', 'Front heading'), undefined, r.out);
 });
 
 // spec-example: slide-label-check / Windows line endings are read
 test('Windows line endings are read', () => {
-  const dir = mkdtempSync(path.join(os.tmpdir(), 'labels-crlf-'));
-  const file = path.join(dir, 'crlf.qmd');
-  writeFileSync(file, '- **Rotation** Rotation matters.\r\n');
-  const r = run(['--qmd', file]);
-  assert.equal(mark(find(r.out, 'label', 'Rotation')), 'rotation', r.out + r.err);
+  const dir = tmp('labels-crlf-');
+  try {
+    const file = path.join(dir, 'crlf.qmd');
+    writeFileSync(file, '- **Rotation** Rotation matters.\r\n');
+    const r = run(['--qmd', file]);
+    assert.equal(mark(find(r.out, 'label', 'Rotation')), 'rotation', r.out + r.err);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
 // spec-example: slide-label-check / a notes div without braces is skipped and an attribute value is not a class
@@ -190,8 +198,53 @@ test('beamer optional arguments, overlays, nested titles and verbatim are handle
 
 // spec-example: slide-label-check / a directory given as the deck exits 2
 test('a directory given as the deck exits 2', () => {
-  const dir = mkdtempSync(path.join(os.tmpdir(), 'labels-dir-'));
-  const r = run(['--qmd', dir]);
-  assert.equal(r.code, 2, r.out + r.err);
-  assert.ok(r.err.includes(path.basename(dir)), r.err);
+  const dir = tmp('labels-dir-');
+  try {
+    const r = run(['--qmd', dir]);
+    assert.equal(r.code, 2, r.out + r.err);
+    assert.ok(r.err.includes(path.basename(dir)), r.err);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+// spec-example: slide-label-check / a line break with spacing is not display math
+test('a line break with spacing is not display math', () => {
+  const r = run(['--qmd', 'edge-items.qmd', '--tex', 'edge2.tex']);
+  assert.equal(mark(tex2(r.out, 'label', 'Setting')), 'setting', r.out + r.err);
+});
+
+// spec-example: slide-label-check / a label followed directly by its text is listed
+test('a label followed directly by its text is listed', () => {
+  const r = run(['--qmd', 'edge2.qmd']);
+  assert.equal(mark(find(r.out, 'label', '旋轉')), '旋轉', r.out + r.err);
+  assert.equal(mark(find(r.out, 'label', 'Rotation')), 'rotation', r.out);
+});
+
+// spec-example: slide-label-check / a starred verbatim environment ends at its own end tag
+test('a starred verbatim environment ends at its own end tag', () => {
+  const r = run(['--qmd', 'edge-items.qmd', '--tex', 'edge2.tex']);
+  assert.equal(mark(tex2(r.out, 'heading', 'Fit')), 'fit', r.out + r.err);
+});
+
+// Not Examples of their own: the reading rules of the requirement that the second verify round checked.
+test('reading rules checked by the second verify round', () => {
+  const q = run(['--qmd', 'edge2.qmd']);
+  const none = (kind, text) => { const l = find(q.out, kind, text); assert.ok(l, `${text} not listed: ` + q.out); assert.equal(mark(l), null, l); };
+  none('label', 'Pre-test');               // a prefix is counted in letters, not hyphens
+  none('label', 'Power');                  // "<" and ">" in prose are not an HTML tag
+  assert.equal(mark(find(q.out, 'label', 'Scale')), 'scale', q.out); // a loose item's paragraph
+  none('label', '[On][rotation]');         // a reference link's identifier is not text
+  none('label', 'Scope');                  // a link target with parentheses is removed whole
+  assert.equal(find(q.out, 'label', '*'), undefined, q.out);         // a run of asterisks is not a label
+  assert.equal(mark(find(q.out, 'label', 'R語言')), 'r語', q.out);    // a mixed key is folded on both sides
+  assert.equal(find(q.out, 'label', 'Hidden'), undefined, q.out);    // a quoted "}" does not end the attributes
+  assert.ok(find(q.out, 'label', 'After'), q.out);                   // inline code is not a fence
+  assert.equal(find(q.out, 'label', 'InCode'), undefined, q.out);    // a fence after a list marker
+  assert.ok(find(q.out, 'label', 'Later'), q.out);
+  const t = run(['--qmd', 'edge-items.qmd', '--tex', 'edge2.tex']);
+  assert.equal(mark(tex2(t.out, 'label', 'Weights')), 'weights', t.out); // a comment line inside an item
+  const b = tex2(t.out, 'label', 'Bound');
+  assert.ok(b, t.out);
+  assert.equal(mark(b), null, b);          // \cite {key} with a space
+  assert.equal(tex2(t.out, 'heading', 'Code'), undefined, t.out);       // \verb text is not a title
+  assert.equal(mark(tex2(t.out, 'heading', 'Long section')), 'long', t.out); // "]" inside braces in [..]
 });
