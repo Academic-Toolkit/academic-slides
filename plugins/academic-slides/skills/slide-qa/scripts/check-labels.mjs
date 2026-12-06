@@ -161,7 +161,7 @@ const ANY_HEADING = /^ {0,3}#{1,6}(\s|$)/;
 function labelOf(text) {
   // bold-italic ***X***, or bold **X** whose text may open with an italic *x*
   const bold = text.match(/^(\*{3})(?![\s*])(.+?)(?<![\s\\])\*{3}(?!\*)[:.：]?\s*(.*)$/)
-    || text.match(/^(\*{2})(?!\s)(.+?)(?<![\s\\])\*{2}(?!\*)[:.：]?\s*(.*)$/);
+    || text.match(/^(\*{2})(?!\s|\*\s|\*\*)(.+?)(?<![\s\\])\*{2}(?!\*)[:.：]?\s*(.*)$/);  // not "*** p < .001"
   if (bold && /[^*\s]/.test(bold[2])) return { label: bold[2], rest: bold[3] };
   const span = text.match(new RegExp(String.raw`^\[((?:\\.|[^\]\\])+)\]` + ATTR + String.raw`\s*(.*)$`));
   if (span && classesOf(span[2]).some((c) => LABEL_CLASSES.has(c))) return { label: span[1].trim(), rest: span[3] };
