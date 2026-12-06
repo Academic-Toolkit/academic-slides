@@ -35,7 +35,7 @@ const SKIP = new Set(get('skip-classes', 'notes,hidden').split(',').filter(Boole
 const WORD = /\p{L}[\p{L}\p{M}]*(?:['’-][\p{L}\p{M}]+)*/gu;
 const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
 const STOPWORDS = new Set(['a', 'an', 'the', 'of', 'and', 'or', 'to', 'in', 'on', 'for', 'with', 'by']);
-const fold = (w) => w.normalize('NFKC').toUpperCase().toLowerCase();
+const fold = (w) => w.normalize('NFKC').toLowerCase();
 const words = (s) => (s.normalize('NFKC').match(WORD) || []).map(fold);
 
 // First content word of a label or heading, from its plain text: leading numbering ("5.", "2.1", "3)") and
@@ -44,11 +44,13 @@ function firstContentWord(plain) {
   return words(plain.replace(/^\s*\d+(?:\.\d+)*[.)]?\s+/, '')).find((w) => !STOPWORDS.has(w)) ?? null;
 }
 
+// Letters shared at the start of two words; a hyphen, apostrophe or combining mark is not counted.
+const LETTER = /\p{L}/u;
 const sharedPrefix = (a, b) => {
   const x = [...a], y = [...b];
-  let i = 0;
-  while (i < x.length && i < y.length && x[i] === y[i]) i++;
-  return i;
+  let i = 0, letters = 0;
+  while (i < x.length && i < y.length && x[i] === y[i]) { if (LETTER.test(x[i])) letters++; i++; }
+  return letters;
 };
 
 // The word of the text's first 8 words that repeats `key`: the same word, or one sharing 5 or more first
@@ -58,7 +60,7 @@ function repeatOf(key, after) {
   if (!key) return null;
   const head = [...key].slice(0, 2).join('');
   if (CJK.test(head)) {
-    return [...after.normalize('NFKC').trim()].slice(0, 16).join('').includes(head) ? head : null;
+    return [...fold(after).trim()].slice(0, 16).join('').includes(head) ? head : null;
   }
   return words(after).slice(0, 8).find((w) => w === key || sharedPrefix(w, key) >= 5) ?? null;
 }
@@ -83,6 +85,8 @@ function readLines(name, file) {
 
 // ---------------------------------------------------------------------------------------------------------
 // Quarto.
+// An attribute block {...}; a quoted value may hold "}".
+const ATTR = String.raw`\{((?:"[^"]*"|'[^']*'|[^}"'])*)\}`;
 // Markdown markup that is not words: inline code, math, link and image targets, spans' and headings'
 // attributes, HTML tags, emphasis marks.
 function plainMd(s) {
@@ -90,10 +94,11 @@ function plainMd(s) {
     .replace(/`+[^`]*`+/g, ' ')
     .replace(/\$\$.*?\$\$/g, ' ').replace(/(?<!\\)\$(?=\S)[^$]*?(?<=\S)\$/g, ' ')
     .replace(/\\\(.*?\\\)|\\\[.*?\\\]/g, ' ')
-    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/\[([^\]]*)\]\{[^}]*\}/g, '$1')
-    .replace(/\{[^}]*\}/g, ' ')
-    .replace(/<[^>]+>/g, ' ')
+    .replace(/!?\[([^\]]*)\]\((?:[^()]|\([^()]*\))*\)/g, '$1')
+    .replace(/!?\[([^\]]*)\]\[[^\]]*\]/g, '$1')
+    .replace(new RegExp(String.raw`\[([^\]]*)\]` + ATTR, 'g'), '$1')
+    .replace(new RegExp(ATTR, 'g'), ' ')
+    .replace(/<\/?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>]*)?\/?>/g, ' ')
     .replace(/[*_~^[\]]/g, ' ');
 }
 
@@ -104,11 +109,12 @@ function classesOf(attrs) {
 
 // A fenced div line: `::: {...}` or `::: word` opens, a bare `:::` closes. Indented fences count too.
 function divFence(line) {
-  const m = line.match(/^\s*:{3,}\s*(.*?)\s*:*\s*$/);
-  if (!m) return null;
-  if (!m[1]) return { close: true };
-  const brace = m[1].match(/^\{([^}]*)\}/);
-  return { classes: brace ? classesOf(brace[1]) : [m[1].split(/\s+/)[0]] };
+  const t = line.trim();
+  if (!t.startsWith(':::')) return null;
+  const rest = t.replace(/^:+/, '').replace(/:+$/, '').trim();
+  if (!rest) return { close: true };
+  const brace = rest.match(new RegExp('^' + ATTR));
+  return { classes: brace ? classesOf(brace[1]) : [rest.split(/\s+/)[0]] };
 }
 
 // The lines of a .qmd that are read: no front matter, no fenced code, no fenced div with a skipped class.
@@ -128,7 +134,7 @@ function qmdLines(all) {
       if (close && close[1][0] === code[0] && close[1].length >= code.length) code = null;
       continue;
     }
-    const open = line.match(/^\s*(`{3,}|~{3,})/);
+    const open = line.match(/^\s*(?:(?:[-*+]|\d{1,9}[.)])\s+)?(`{3,}(?!.*`)|~{3,})/);
     if (open) { code = open[1]; continue; }
     const div = divFence(line);
     if (div) {
@@ -147,9 +153,9 @@ const ANY_HEADING = /^ {0,3}#{1,6}(\s|$)/;
 // One label at the start of a list item's text: **X** with its delimiters touching X, or a [X]{...} span
 // with a class in --label-classes.
 function labelOf(text) {
-  const bold = text.match(/^\*\*(?!\s)(.+?)(?<!\s)\*\*[:.]?(?:\s+(.*))?$/);
-  if (bold) return { label: bold[1], rest: bold[2] ?? '' };
-  const span = text.match(/^\[([^\]]+)\]\{([^}]*)\}\s*(.*)$/);
+  const bold = text.match(/^\*\*(?![\s*])(.+?)(?<![\s\\])\*\*(?!\*)[:.：]?\s*(.*)$/);
+  if (bold && /[^*\s]/.test(bold[1])) return { label: bold[1], rest: bold[2] };
+  const span = text.match(new RegExp(String.raw`^\[([^\]]+)\]` + ATTR + String.raw`\s*(.*)$`));
   if (span && classesOf(span[2]).some((c) => LABEL_CLASSES.has(c))) return { label: span[1].trim(), rest: span[3] };
   return null;
 }
@@ -164,7 +170,8 @@ function itemRest(lines, k, indent, rest) {
   const parts = [rest];
   for (let j = k + 1; j < lines.length; j++) {
     const t = lines[j].text;
-    if (!t.trim() || QMD_ITEM.test(t) || ANY_HEADING.test(t) || divFence(t)) break;
+    if (!t.trim()) continue;                       // a blank line ends the item only if no indented text follows
+    if (QMD_ITEM.test(t) || ANY_HEADING.test(t) || divFence(t)) break;
     if (t.match(/^\s*/)[0].length <= indent) break;
     parts.push(t.trim());
   }
@@ -206,8 +213,8 @@ function parseQmd(all) {
 
 // ---------------------------------------------------------------------------------------------------------
 // Beamer.
-const VERBATIM = /\\begin\{(verbatim|Verbatim|lstlisting|minted|comment)\*?\}/;
-const MATH_OPEN = /\\\[|\$\$|\\begin\{(equation|align|alignat|gather|multline|eqnarray|displaymath|flalign)(\*?)\}/;
+const VERBATIM = /\\begin\{((?:verbatim|Verbatim|lstlisting|minted|comment)\*?)\}/;
+const MATH_OPEN = /(?<!\\)\\\[|\$\$|\\begin\{(equation|align|alignat|gather|multline|eqnarray|displaymath|flalign)(\*?)\}/;
 
 // The lines of a .tex that are read: comments removed, verbatim environments and display math (on one line
 // or over several) replaced by nothing.
@@ -215,7 +222,8 @@ function texLines(all) {
   const out = [];
   let verb = null, math = null;
   all.forEach((raw, i) => {
-    let rest = raw.replace(/(?<!\\)%.*/, '');
+    // inline verbatim first: its text may hold %, \\section or braces
+    let rest = raw.replace(/\\verb\*?([^A-Za-z\s])[^\n]*?\1/g, ' ').replace(/(?<!\\)%.*/, '');
     let keep = '';
     while (rest) {
       if (verb) {
@@ -236,7 +244,7 @@ function texLines(all) {
       else math = m[0] === '\\[' ? '\\]' : m[0] === '$$' ? '$$' : `\\end{${m[1]}${m[2]}}`;
       rest = rest.slice(first.index + first[0].length);
     }
-    out.push({ no: i + 1, text: keep });
+    out.push({ no: i + 1, text: keep, blank: !raw.trim() });
   });
   return out;
 }
@@ -257,9 +265,19 @@ function group(s, i) {
 // Optional <overlay> and [option] arguments after a command, starting at s[i]; returns the index after them.
 function skipOptions(s, i) {
   for (;;) {
-    const m = s.slice(i).match(/^\s*(<[^>]*>|\[[^\]]*\])/);
-    if (!m) return i;
-    i += m[0].length;
+    let j = i;
+    while (s[j] === ' ' || s[j] === '\t') j++;
+    if (s[j] === '<') { const e = s.indexOf('>', j); if (e < 0) return i; i = e + 1; continue; }
+    if (s[j] !== '[') return i;
+    let depth = 0, e = -1;
+    for (let k = j + 1; k < s.length; k++) {
+      if (s[k] === '\\') { k++; continue; }
+      if (s[k] === '{') depth++;
+      else if (s[k] === '}') depth--;
+      else if (s[k] === ']' && depth <= 0) { e = k; break; }
+    }
+    if (e < 0) return i;
+    i = e + 1;
   }
 }
 
@@ -287,10 +305,10 @@ function texItem(t) {
 // with their overlay and option arguments, escaped characters, braces.
 function plainTex(s) {
   return s
-    .replace(/\\(?:cite[a-zA-Z]*|[a-zA-Z]*ref|eqref|label|url|includegraphics|input|include)\*?(?:<[^>]*>|\[[^\]]*\])*\{[^{}]*\}/g, ' ')
-    .replace(/\\href\{[^{}]*\}/g, ' ')
+    .replace(/\\(?:cite[a-zA-Z]*|[a-zA-Z]*ref|eqref|label|url|includegraphics|input|include)\*?\s*(?:(?:<[^>]*>|\[[^\]]*\])\s*)*\{[^{}]*\}/g, ' ')
+    .replace(/\\href\s*\{[^{}]*\}/g, ' ')
     .replace(/\\(?:begin|end)\{[^}]*\}(?:<[^>]*>|\[[^\]]*\]|\{[^}]*\})*/g, ' ')
-    .replace(/\\\(.*?\\\)|\\\[.*?\\\]/g, ' ')
+    .replace(/\\\(.*?\\\)|(?<!\\)\\\[.*?\\\]/g, ' ')
     .replace(/(?<!\\)\$[^$]*\$/g, ' ')
     .replace(/\\[A-Za-z@]+\*?(?:<[^>]*>|\[[^\]]*\])*/g, ' ')
     .replace(/\\./g, ' ')
@@ -322,9 +340,9 @@ function parseTex(all) {
     // the item's text: the rest of its line and the next lines up to another item, an environment or a title
     const parts = [it.rest];
     for (let j = k + 1; j < lines.length; j++) {
-      const t = lines[j].text;
-      if (!t.trim() || /\\item\b|\\(?:begin|end)\{/.test(t) || TEX_BOUNDARY.test(t)) break;
-      parts.push(t.trim());
+      const { text: t, blank } = lines[j];
+      if (blank || /\\item\b|\\(?:begin|end)\{/.test(t) || TEX_BOUNDARY.test(t)) break;
+      if (t.trim()) parts.push(t.trim());           // a comment-only or display-math-only line is passed over
     }
     items.push({ no, kind: 'label', text: it.label, plain: plainTex(it.label),
       after: firstSentence(plainTex(parts.join(' ')).replace(/\s+/g, ' ').trim()) });
