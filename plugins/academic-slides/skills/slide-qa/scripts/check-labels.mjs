@@ -32,7 +32,10 @@ for (const [name, file] of [['qmd', QMD], ['tex', TEX]]) {
   if (file !== null && !existsSync(file)) { console.error(`${name} not found: ${printable(file)}`); process.exit(2); }
 }
 
-const WORD = /[A-Za-z][A-Za-z'\-]*/g;
+// A word is a run of Unicode letters, so accented words stay whole; Chinese, Japanese and Korean text has no
+// spaces, so a run of those characters is compared by its first characters instead (see repeatOf).
+const WORD = /\p{L}[\p{L}'\-]*/gu;
+const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
 const STOPWORDS = new Set(['a', 'an', 'the', 'of', 'and', 'or', 'to', 'in', 'on', 'for', 'with', 'by']);
 const words = (s) => (s.match(WORD) || []).map((w) => w.toLowerCase());
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -46,14 +49,20 @@ function firstContentWord(text) {
 const sharedPrefix = (a, b) => { let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++; return i; };
 
 // The word of the text's first 8 words that repeats `key`: the same word, or one sharing 5 or more first letters.
+// For a word in Chinese, Japanese or Korean characters: its first two characters (or the one character) found among
+// the first 16 characters of the text.
 function repeatOf(key, after) {
   if (!key) return null;
+  if (CJK.test(key)) {
+    const head = [...key].slice(0, 2).join('');
+    return [...after.trim()].slice(0, 16).join('').includes(head) ? head : null;
+  }
   return words(after).slice(0, 8).find((w) => w === key || sharedPrefix(w, key) >= 5) ?? null;
 }
 
 // Markdown markup that is not words: emphasis marks, spans' attributes, links' targets, inline math and code.
 function plainMd(s) {
-  return s.replace(/\$[^$]*\$/g, ' ').replace(/`[^`]*`/g, ' ').replace(/\]\([^)]*\)/g, ']')
+  return s.replace(/\$\$[^$]*\$\$/g, ' ').replace(/\$[^$]*\$/g, ' ').replace(/\\\[.*?\\\]|\\\(.*?\\\)/g, ' ').replace(/`[^`]*`/g, ' ').replace(/\]\([^)]*\)/g, ']')
     .replace(/\{[^}]*\}/g, ' ').replace(/[*_[\]]/g, ' ');
 }
 
@@ -117,7 +126,7 @@ function parseQmd(file) {
 }
 
 const ENV = /\\(?:begin|end)\{[^}]*\}(\{[^}]*\})?/g;
-const plainTex = (s) => s.replace(ENV, ' ').replace(/\$[^$]*\$/g, ' ').replace(/\\[A-Za-z@]+\*?(\[[^\]]*\])?/g, ' ').replace(/[{}]/g, ' ');
+const plainTex = (s) => s.replace(ENV, ' ').replace(/\\\[.*?\\\]|\\\(.*?\\\)/g, ' ').replace(/\$[^$]*\$/g, ' ').replace(/\\[A-Za-z@]+\*?(\[[^\]]*\])?/g, ' ').replace(/[{}]/g, ' ');
 
 function parseTex(file) {
   const lines = readFileSync(file, 'utf8').split('\n').map((t, i) => ({ no: i + 1, text: t.replace(/(?<!\\)%.*/, '') }));
@@ -127,14 +136,15 @@ function parseTex(file) {
     return m ? { label: m[1].trim(), rest: m[2] } : null;
   };
   lines.forEach(({ no, text }, k) => {
-    const title = text.match(/\\(?:section\*?|frametitle)\{([^{}]*)\}/);
+    // \section{X}, \frametitle{X}, or the title argument of \begin{frame}[options]{X}, as the beamer template writes it
+    const title = text.match(/\\(?:section\*?|frametitle)\{([^{}]*)\}|\\begin\{frame\}(?:\[[^\]]*\])?\{([^{}]*)\}/);
     if (title) {
       // environment names (itemize, block) are markup, not the text after the title
       const next = lines.slice(k + 1).find((l) => plainTex(l.text.replace(/\\item\b/, '').replace(ENV, ' ')).trim()
-        && !/\\(?:section|frametitle)\b/.test(l.text));
+        && !/\\(?:section|frametitle)\b|\\begin\{frame\}/.test(l.text));
       let after = '';
       if (next) { const lab = itemText(next.text); after = lab ? lab.rest : next.text; }
-      items.push({ no, kind: 'heading', text: title[1].trim(), after: plainTex(after) });
+      items.push({ no, kind: 'heading', text: (title[1] ?? title[2]).trim(), after: plainTex(after) });
       return;
     }
     const lab = itemText(text);
