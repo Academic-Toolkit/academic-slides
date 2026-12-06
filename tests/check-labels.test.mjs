@@ -89,3 +89,22 @@ test('a missing deck file exits 2', () => {
   const r = run(['--qmd', 'no-such-deck.qmd']);
   assert.equal(r.code, 2, r.out + r.err);
 });
+
+// spec-example: slide-label-check / beamer frame titles written as a frame argument are read
+test('beamer frame titles written as a frame argument are read', () => {
+  const r = run(['--qmd', 'deck.qmd', '--tex', 'deck.tex']);
+  const l = lines(r.out).find((x) => x.startsWith('deck.tex:') && x.includes(': heading: Design'));
+  assert.ok(l, r.out + r.err);
+  assert.match(l, /-- repeats: design$/);
+});
+
+// spec-example: slide-label-check / Chinese labels and accented words are compared
+test('Chinese labels and accented words are compared', () => {
+  const r = run(['--qmd', 'deck.qmd']);
+  const zh = find(r.out, 'label', '旋轉');
+  assert.ok(zh, r.out + r.err);
+  assert.match(zh, /-- repeats: 旋轉$/);
+  const fr = find(r.out, 'label', 'Économie');
+  assert.ok(fr, r.out + r.err);
+  assert.match(fr, /-- repeats: économie$/);
+});

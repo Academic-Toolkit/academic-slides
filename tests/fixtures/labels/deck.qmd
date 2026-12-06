@@ -23,3 +23,8 @@ Judgments are left to the analyst at three points.
 ## 5. Results on the tests
 
 The node tests split the items into three groups.
+
+## 中文與重音
+
+- **旋轉** 旋轉只決定到某個程度。
+- **Économie** Économie is large.

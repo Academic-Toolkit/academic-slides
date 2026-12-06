@@ -6,7 +6,7 @@ The `slide-qa` skill offers an advisory check that lists bold lead-in labels and
 
 ### Requirement: check-labels lists labels and headings and marks repeats
 
-`plugins/academic-slides/skills/slide-qa/scripts/check-labels.mjs` SHALL read a Quarto deck's `.qmd` (by default the deck's main `.qmd`, found the same way as `check-density.mjs`; `--qmd <file>` names it) and, with `--tex <file>`, a beamer `.tex`. It SHALL list, one line per item in the form `<file>:<line>: <kind>: <text>`, every list item that opens with a bold label (`**X**`, or a bracketed span `[X]{.cls}` whose class is in `--label-classes`, default `k`; in `.tex`, `\item \textbf{X}`) with kind `label`, and every heading (`#` to `###` lines in `.qmd`; `\section{X}` and `\frametitle{X}` in `.tex`) with kind `heading`. It SHALL skip YAML front matter, fenced code, and fenced divs whose class is in `--skip-classes` (default `notes,hidden`). An item SHALL end with ` -- repeats: <word>` when the first content word of the label or heading (ignoring leading numbering such as `5.` and the stopwords a, an, the, of, and, or, to, in, on, for, with, by) equals, case-insensitively, one of the first 8 words of the text after it, or shares a prefix of at least 5 letters with one of them. For a label the text after it is the rest of its list item; for a heading it is the next line that is not empty, not a fence and not a heading. The last line SHALL be `<N> item(s), <M> repeat(s)`.
+`plugins/academic-slides/skills/slide-qa/scripts/check-labels.mjs` SHALL read a Quarto deck's `.qmd` (by default the deck's main `.qmd`, found the same way as `check-density.mjs`; `--qmd <file>` names it) and, with `--tex <file>`, a beamer `.tex`. It SHALL list, one line per item in the form `<file>:<line>: <kind>: <text>`, every list item that opens with a bold label (`**X**`, or a bracketed span `[X]{.cls}` whose class is in `--label-classes`, default `k`; in `.tex`, `\item \textbf{X}`) with kind `label`, and every heading (`#` to `###` lines in `.qmd`; `\section{X}`, `\frametitle{X}` and the title argument of `\begin{frame}[...]{X}` in `.tex`) with kind `heading`. It SHALL skip YAML front matter, fenced code, and fenced divs whose class is in `--skip-classes` (default `notes,hidden`). A word is a run of Unicode letters (with apostrophes and hyphens inside it), so accented words stay whole. An item SHALL end with ` -- repeats: <word>` when the first content word of the label or heading (ignoring leading numbering such as `5.` and the stopwords a, an, the, of, and, or, to, in, on, for, with, by) equals, case-insensitively, one of the first 8 words of the text after it, or shares a prefix of at least 5 letters with one of them. When that first content word is written in Chinese, Japanese or Korean characters, which are not separated by spaces, the item SHALL end with ` -- repeats: <characters>` when the first 16 characters of the text after it contain the word's first two characters (or the whole word when it is one character); `<characters>` are those characters. For a label the text after it is the rest of its list item; for a heading it is the next line that is not empty, not a fence and not a heading. The last line SHALL be `<N> item(s), <M> repeat(s)`.
 
 #### Scenario: Repeated bold label
 
@@ -49,6 +49,20 @@ The `slide-qa` skill offers an advisory check that lists bold lead-in labels and
 - **THEN** the output lists `heading: Setting` and `label: Setting`, the label ending with `-- repeats: setting`
 
 ##### Example: beamer items and frame titles are read
+
+#### Scenario: Beamer frame title written as an argument
+
+- **WHEN** `--tex` names a file holding `\begin{frame}{Design}` followed by `\item \textbf{Design} The design has two arms.`
+- **THEN** the output lists `heading: Design` ending with `-- repeats: design`
+
+##### Example: beamer frame titles written as a frame argument are read
+
+#### Scenario: Chinese label and accented word
+
+- **WHEN** a `.qmd` holds `- **旋轉** 旋轉只決定到某個程度。` and `- **Économie** Économie is large.`
+- **THEN** the output lists `label: 旋轉` ending with `-- repeats: 旋轉` and `label: Économie` ending with `-- repeats: économie`
+
+##### Example: Chinese labels and accented words are compared
 
 ### Requirement: check-labels never fails a deck
 
